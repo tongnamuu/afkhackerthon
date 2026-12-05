@@ -12,17 +12,12 @@ import {
   Sparkles,
 } from 'lucide-react';
 import type { CheongyakInput, SupplyType } from '../engine/types';
-import { PRESET_SCENARIOS } from '../engine/presets';
 import {
   parseRecruitmentNotice,
-  SAMPLE_NOTICE_TEXT,
   type ParsedNoticeHighlight,
   type ParsedNoticeInfo,
 } from '../engine/noticeParser';
-import {
-  extractTextFromPdfArrayBuffer,
-  extractTextFromPdfFile,
-} from '../engine/pdfExtractor';
+import { extractTextFromPdfFile } from '../engine/pdfExtractor';
 import { enhanceNoticeWithGemini } from '../engine/geminiNoticeClient';
 import {
   compareSimpleDate,
@@ -44,21 +39,18 @@ export interface ParsedPdfMeta {
 
 interface Step1InputProps {
   input: CheongyakInput;
-  activePresetId: string | null;
+  activePresetId?: string | null;
   parsedNotice: ParsedNoticeInfo | null;
   parsedPdfMeta: ParsedPdfMeta | null;
   validationErrors: string[];
   onChange: (patch: Partial<CheongyakInput>) => void;
-  onSelectPreset: (presetId: string) => void;
+  onSelectPreset?: (presetId: string) => void;
   onApplyParsedNotice: (
     parsed: ParsedNoticeInfo,
     options?: { pdfMeta?: ParsedPdfMeta | null; basePresetId?: string }
   ) => void;
   onNext: () => void;
 }
-
-const SAMPLE_LH_PDF_URL = '/samples/lh-hanam-pungsan3-2026.pdf';
-const SAMPLE_LH_PDF_NAME = 'lh-hanam-pungsan3-2026.pdf';
 
 function formatSupplyTypeBadge(supplyType?: SupplyType): string {
   if (supplyType === 'public-rental-national') return '공공임대 · 국민임대주택';
@@ -102,12 +94,10 @@ function getHighlightStyle(category: ParsedNoticeHighlight['category']): {
 
 export function Step1Input({
   input,
-  activePresetId,
   parsedNotice,
   parsedPdfMeta,
   validationErrors,
   onChange,
-  onSelectPreset,
   onApplyParsedNotice,
   onNext,
 }: Step1InputProps) {
@@ -121,9 +111,6 @@ export function Step1Input({
     total: number;
     label: string;
   } | null>(null);
-
-  const activePreset = PRESET_SCENARIOS.find((p) => p.id === activePresetId) ?? null;
-  const secondaryPresets = PRESET_SCENARIOS.slice(1, 3);
 
   const parsedAnnouncement = parseDateString(input.announcementDate);
   const parsedBirth = parseDateString(input.birthDate);
@@ -196,64 +183,6 @@ export function Step1Input({
     setNoticeMessage(`추출 완료: ${parsed.extractedNotes.join(' · ')}`);
   };
 
-  const handleAnalyzeSamplePdf = async () => {
-    setPdfError(null);
-    setNoticeMessage(null);
-    setPdfProgress({ current: 0, total: 0, label: 'LH 샘플 공고 PDF 불러오는 중...' });
-
-    try {
-      const response = await fetch(SAMPLE_LH_PDF_URL);
-      if (!response.ok) {
-        throw new Error(
-          `샘플 공고 PDF를 불러오지 못했습니다 (HTTP ${response.status}). 잠시 후 다시 시도해 주세요.`
-        );
-      }
-      const buffer = await response.arrayBuffer();
-      const extracted = await extractTextFromPdfArrayBuffer(
-        buffer,
-        SAMPLE_LH_PDF_NAME,
-        (currentPage, totalPages) => {
-          setPdfProgress({
-            current: currentPage,
-            total: totalPages,
-            label: `PDF 분석 중... ${currentPage}/${totalPages}페이지`,
-          });
-        }
-      );
-
-      const baseParsed = parseRecruitmentNotice(extracted.fullText, extracted.pages);
-      setPdfProgress({
-        current: extracted.pageCount,
-        total: extracted.pageCount,
-        label: '공고 핵심 기준 구조화 중...',
-      });
-      const enhanced = await enhanceNoticeWithGemini(
-        extracted.fullText,
-        extracted.pages,
-        baseParsed
-      );
-
-      onApplyParsedNotice(enhanced.parsed, {
-        pdfMeta: {
-          fileName: extracted.fileName,
-          pageCount: extracted.pageCount,
-          isSample: true,
-          aiEnhanced: enhanced.aiEnhanced,
-          ...(enhanced.model ? { aiModel: enhanced.model } : {}),
-        },
-        basePresetId: 'lh-national-rental-trap',
-      });
-    } catch (err) {
-      setPdfError(
-        err instanceof Error
-          ? err.message
-          : '샘플 공고 PDF 분석 중 오류가 발생했습니다.'
-      );
-    } finally {
-      setPdfProgress(null);
-    }
-  };
-
   const handlePdfFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     // Reset input value so selecting the same file again still triggers onChange
@@ -322,7 +251,7 @@ export function Step1Input({
 
   return (
     <div className="space-y-5">
-      {/* Hero + Quick-Start Presets */}
+      {/* Hero */}
       <section className="rounded-2xl border border-[#DCE6F9] bg-gradient-to-br from-[#FFFFFF] via-[#F7FAFF] to-[#EEF4FF] p-5 shadow-xs sm:p-6">
         <div className="space-y-1.5">
           <h1 className="text-xl font-bold tracking-tight text-[#191F28] sm:text-2xl">
@@ -332,64 +261,6 @@ export function Step1Input({
             주택공급규칙·LH 국민임대 기준 규칙 엔진으로 항목별 인정 여부와 근거 조문을 판정합니다.
           </p>
         </div>
-
-        {/* 1순위 대표 예시 버튼 + 보조 예시 2개 */}
-        <div className="mt-4 space-y-2.5">
-          <button
-            type="button"
-            onClick={() => onSelectPreset(PRESET_SCENARIOS[0].id)}
-            className="flex w-full items-center justify-between gap-3 rounded-xl bg-[#1B56E8] px-4 py-3.5 text-left text-white shadow-sm transition-colors hover:bg-[#1446C4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B56E8]"
-          >
-            <span className="space-y-0.5">
-              <span className="block text-sm font-bold sm:text-[15px]">
-                함정 사례 예시로 체험하기 (62세 유주택 부모님과 동거)
-              </span>
-              <span className="block text-xs text-[#D6E4FF]">
-                60세 부모 무주택 예외 × 부양가족 2명 제외 (+10점 과다 기재 함정)
-              </span>
-            </span>
-            <ArrowRight className="h-5 w-5 shrink-0" aria-hidden="true" />
-          </button>
-
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            {secondaryPresets.map((preset) => {
-              const selected = activePresetId === preset.id;
-              return (
-                <button
-                  key={preset.id}
-                  type="button"
-                  aria-pressed={selected}
-                  onClick={() => onSelectPreset(preset.id)}
-                  className={`rounded-xl border px-3.5 py-2.5 text-left transition-colors ${
-                    selected
-                      ? 'border-[#1B56E8] bg-[#EEF4FF] text-[#0F3CC9]'
-                      : 'border-[#DCE4F0] bg-white text-[#333D4B] hover:border-[#9EB8F5]'
-                  }`}
-                >
-                  <span className="block text-[11px] font-bold text-[#1B56E8]">{preset.badge}</span>
-                  <span className="mt-0.5 block text-xs font-semibold leading-snug text-[#191F28]">
-                    {preset.title}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {activePreset && (
-          <div
-            role="status"
-            className="mt-3 flex items-start gap-2 rounded-xl border border-[#B7D4FF] bg-white px-3.5 py-2.5 text-xs text-[#191F28]"
-          >
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#1B56E8]" aria-hidden="true" />
-            <div>
-              <p className="font-semibold text-[#0F3CC9]">
-                예시 불러오기 완료: {activePreset.title}
-              </p>
-              <p className="mt-0.5 text-[#4E5968]">{activePreset.trapHighlight}</p>
-            </div>
-          </div>
-        )}
       </section>
 
       {/* Dedicated Client-Side PDF Auto-Analysis Card */}
@@ -413,53 +284,34 @@ export function Step1Input({
           공고 PDF에서 공고일·주택관리번호·소득/자산 한도·일정·주의사항을 자동 추출합니다.
         </p>
 
-        {/* Dual Path: One-Click Real Sample PDF + Real Local PDF File Upload */}
-        <div className="mt-3.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+        {/* Full-Width Local PDF File Upload */}
+        <div className="relative mt-3.5">
+          <input
+            ref={fileInputRef}
+            id="pdfNoticeFile"
+            type="file"
+            accept=".pdf,application/pdf"
+            placeholder="입주자모집공고 PDF 파일 선택"
+            aria-label="입주자모집공고 PDF 파일 선택"
+            onChange={handlePdfFileChange}
+            className="sr-only"
+          />
           <button
             type="button"
             disabled={pdfProgress !== null}
-            onClick={handleAnalyzeSamplePdf}
-            className="flex items-center justify-between gap-2.5 rounded-xl border border-[#0F3CC9] bg-[#0F3CC9] px-4 py-3 text-left text-white shadow-xs transition-colors hover:bg-[#0B2E9B] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B56E8]"
+            onClick={() => fileInputRef.current?.click()}
+            className="flex w-full items-center justify-between gap-3 rounded-xl border border-dashed border-[#9EB8F5] bg-[#F7FAFF] px-4 py-3.5 text-left text-[#191F28] transition-colors hover:border-[#1B56E8] hover:bg-[#EEF4FF] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B56E8]"
           >
             <span className="space-y-0.5">
-              <span className="block text-xs font-bold leading-snug sm:text-[13px]">
-                실제 LH 국민임대 공고 PDF(하남풍산3단지) 분석 체험하기
+              <span className="block text-sm font-bold leading-snug text-[#0F3CC9]">
+                PDF 파일 선택
               </span>
-              <span className="block text-[11px] text-[#CFE0FF]">
-                실제 PDF 추출 + 3중 함정 즉시 세팅
+              <span className="block text-xs text-[#4E5968]">
+                LH·SH·청약홈 입주자모집공고 .pdf 직접 분석
               </span>
             </span>
-            <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <FileUp className="h-5 w-5 shrink-0 text-[#1B56E8]" aria-hidden="true" />
           </button>
-
-          <div className="relative">
-            <input
-              ref={fileInputRef}
-              id="pdfNoticeFile"
-              type="file"
-              accept=".pdf,application/pdf"
-              placeholder="입주자모집공고 PDF 파일 선택"
-              aria-label="입주자모집공고 PDF 파일 선택"
-              onChange={handlePdfFileChange}
-              className="sr-only"
-            />
-            <button
-              type="button"
-              disabled={pdfProgress !== null}
-              onClick={() => fileInputRef.current?.click()}
-              className="flex h-full w-full items-center justify-between gap-2.5 rounded-xl border border-dashed border-[#9EB8F5] bg-[#F7FAFF] px-4 py-3 text-left text-[#191F28] transition-colors hover:border-[#1B56E8] hover:bg-[#EEF4FF] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B56E8]"
-            >
-              <span className="space-y-0.5">
-                <span className="block text-xs font-bold leading-snug text-[#0F3CC9] sm:text-[13px]">
-                  PDF 파일 선택
-                </span>
-                <span className="block text-[11px] text-[#4E5968]">
-                  LH·SH·청약홈 공고 .pdf 직접 분석
-                </span>
-              </span>
-              <FileUp className="h-4 w-4 shrink-0 text-[#1B56E8]" aria-hidden="true" />
-            </button>
-          </div>
         </div>
 
         {/* Live PDF Extraction Progress */}
@@ -677,13 +529,6 @@ export function Step1Input({
                 className="w-full rounded-xl border border-[#D1D6DB] bg-[#FAFBFD] px-3.5 py-2.5 text-sm text-[#191F28] placeholder:text-[#8B95A1] focus:border-[#1B56E8] focus:bg-white focus:outline-none"
               />
               <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() => setNoticeRawText(SAMPLE_NOTICE_TEXT)}
-                  className="rounded-lg border border-[#D1D6DB] bg-white px-3 py-2 text-xs font-semibold text-[#333D4B] hover:bg-[#F2F4F6]"
-                >
-                  예시 공고문 채우기
-                </button>
                 <button
                   type="button"
                   onClick={handleParseNoticeText}
