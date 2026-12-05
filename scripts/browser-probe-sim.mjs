@@ -98,7 +98,7 @@ async function auditPage(page, label, auditLog) {
 }
 
 async function assertExtractedLhPdfSummary(page, label) {
-  await page.getByText('PDF 자동 추출 결과 요약').waitFor({ timeout: 10000 });
+  await page.getByText('PDF 자동 추출 결과 요약').waitFor({ timeout: 25000 });
   await page.getByText(/lh-hanam-pungsan3-2026\.pdf · \d+페이지 분석 완료/).waitFor({
     timeout: 5000,
   });
@@ -110,13 +110,23 @@ async function assertExtractedLhPdfSummary(page, label) {
     '34,500만 원',
     '4,542만 원',
     'LH 국민임대 하남풍산3단지',
-    '규칙 엔진 로컬 분석 (키 없이 동작)',
   ];
   for (const token of requiredTokens) {
     if (!bodyText.includes(token)) {
       throw new Error(`[${label}] Expected extracted PDF summary token missing: "${token}"`);
     }
   }
+
+  const hasAiBadge = bodyText.includes('Gemini AI 보강 분석 · 최종 판정은 규칙 엔진');
+  const hasLocalBadge = bodyText.includes('규칙 엔진 로컬 분석 (키 없이 동작)');
+  if (!hasAiBadge && !hasLocalBadge) {
+    throw new Error(
+      `[${label}] Expected either Gemini AI badge or local rule engine badge in PDF summary`
+    );
+  }
+  console.log(
+    `[PDF-MODE:${label}] mode=${hasAiBadge ? 'gemini-ai-enhanced' : 'local-deterministic'}`
+  );
 
   const announcementVal = await page.locator('#announcementDate').inputValue();
   if (announcementVal !== '2026-12-04') {
@@ -182,7 +192,7 @@ async function main() {
   try {
     await waitForServer(BASE_URL);
 
-    // Verify POST /api/analyze-notice returns HTTP 200 keyless fallback on vite preview (0 404s!)
+    // Verify POST /api/analyze-notice returns HTTP 200 on vite preview (0 404s, works both keyless & with key)
     const apiRes = await fetch(`${BASE_URL}/api/analyze-notice`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -192,13 +202,13 @@ async function main() {
       throw new Error(`Expected POST /api/analyze-notice HTTP 200, got ${apiRes.status}`);
     }
     const apiJson = await apiRes.json();
-    if (apiJson.aiEnhanced !== false || apiJson.reason !== 'missing_key') {
+    if (typeof apiJson.aiEnhanced !== 'boolean') {
       throw new Error(
-        `Unexpected keyless /api/analyze-notice payload: ${JSON.stringify(apiJson)}`
+        `Unexpected /api/analyze-notice payload: ${JSON.stringify(apiJson)}`
       );
     }
     console.log(
-      `[AUDIT:Preview-API] POST /api/analyze-notice -> HTTP ${apiRes.status} ${JSON.stringify(apiJson)}`
+      `[AUDIT:Preview-API] POST /api/analyze-notice -> HTTP ${apiRes.status} aiEnhanced=${apiJson.aiEnhanced}${apiJson.model ? ` model=${apiJson.model}` : ''}${apiJson.reason ? ` reason=${apiJson.reason}` : ''}`
     );
 
     const browser = await chromium.launch({
@@ -255,6 +265,70 @@ async function main() {
       await page.getByRole('button', { name: '가족이 보는 확인 화면 열기' }).click();
       await page.getByText(/가족·세대원 청약 교차 확인 요청/).waitFor({ timeout: 3000 });
       await auditPage(page, 'Desktop-FlowA-FamilyView', auditLog);
+
+      await context.close();
+    }
+
+    // =========================================================================
+    // FLOW D (Desktop 1280x800): DateInput Dual-Entry (20110507 -> 2011-05-07 + Native Picker Sync)
+    // =========================================================================
+    {
+      const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+      const page = await context.newPage();
+      attachListeners(page, 'Desktop-DateInput', collectors);
+
+      await page.goto(BASE_URL, { waitUntil: 'networkidle' });
+      await page.getByRole('button', { name: /함정 사례 예시로 체험하기/ }).click();
+      await page.getByText(/예시 불러오기 완료/).waitFor({ timeout: 3000 });
+
+      // 1. Type 8 digits "20110507" -> auto-formats to "2011-05-07" + syncs picker + shows Korean date
+      const subInput = page.locator('#subscriptionDate');
+      const subPicker = page.locator('#subscriptionDate-picker');
+      await subInput.click();
+      await subInput.fill('');
+      await subInput.pressSequentially('20110507');
+
+      const formattedVal = await subInput.inputValue();
+      const syncedPickerVal = await subPicker.inputValue();
+      if (formattedVal !== '2011-05-07' || syncedPickerVal !== '2011-05-07') {
+        throw new Error(
+          `[DateInput] Expected 20110507 -> 2011-05-07 (text="${formattedVal}", picker="${syncedPickerVal}")`
+        );
+      }
+      await page.getByText('2011년 5월 7일', { exact: true }).waitFor({ timeout: 3000 });
+      await auditPage(page, 'Desktop-DateInput-20110507', auditLog);
+
+      // Capture crisp Step 1 screenshot showing DateInput fields (2011-05-07 + calendar icon + badges)
+      await page
+        .locator('section', { hasText: '1단계. 공고 기준일 및 기본 정보' })
+        .evaluate((el) => el.scrollIntoView({ block: 'start' }));
+      await page.evaluate(() => window.scrollBy(0, -16));
+      await captureWindowScreenshot(page, 'step1-date-input.png');
+
+      // Verify updated score computes cleanly with 2011-05-07 (15y+ -> 17pt vs 10pt -> verifiedScore=28, naiveScore=38)
+      await page.getByRole('button', { name: /다음: 숨은 부적격 변수 확인하기/ }).click();
+      await page.getByRole('button', { name: /최종 가점 및 부적격 판정 보기/ }).click();
+      await page.getByText(/가점 \+10점 과다 기재 함정 적발/).first().waitFor({ timeout: 3000 });
+      const scoreText = await page.locator('main').innerText();
+      if (!scoreText.includes('28') || !scoreText.includes('38')) {
+        throw new Error(
+          '[DateInput] Expected updated 2011-05-07 subscription score (28 / 84점 vs 38 / 84점)'
+        );
+      }
+      console.log('[AUDIT:Desktop-DateInput-Score] 2011-05-07 -> verifiedScore=28/84, naiveScore=38/84 PASS');
+
+      // 2. Return to Step 1 and verify native <input type="date"> picker syncs back to text input
+      await page.getByRole('button', { name: '입력 조건 수정하기' }).click();
+      await page.getByRole('button', { name: '이전 단계' }).click();
+      await subPicker.fill('2015-08-20');
+      const textAfterPicker = await subInput.inputValue();
+      if (textAfterPicker !== '2015-08-20') {
+        throw new Error(
+          `[DateInput] Expected picker fill "2015-08-20" to sync #subscriptionDate, got "${textAfterPicker}"`
+        );
+      }
+      await page.getByText('2015년 8월 20일', { exact: true }).waitFor({ timeout: 3000 });
+      console.log('[AUDIT:Desktop-DateInput-PickerSync] picker 2015-08-20 -> text 2015-08-20 PASS');
 
       await context.close();
     }

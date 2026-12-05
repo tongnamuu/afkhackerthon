@@ -4,7 +4,14 @@ import {
   calcPublicRentalAssetLimitsManwon,
   calcPublicRentalIncomeLimitWon,
 } from '../engine/evaluator';
+import {
+  compareSimpleDate,
+  formatDurationKorean,
+  fullMonthsBetween,
+  parseDateString,
+} from '../engine/dateUtils';
 import { ChoiceGroup } from './ChoiceGroup';
+import { DateInput } from './DateInput';
 
 interface Step2TrapCheckProps {
   input: CheongyakInput;
@@ -22,6 +29,22 @@ export function Step2TrapCheck({
   onSubmit,
 }: Step2TrapCheckProps) {
   const isPublicRental = input.supplyType === 'public-rental-national';
+  const parsedAnnouncement = parseDateString(input.announcementDate);
+  const parsedDisposal = parseDateString(input.housingDisposalDate);
+
+  const disposalAfterNotice = Boolean(
+    parsedAnnouncement &&
+      parsedDisposal &&
+      compareSimpleDate(parsedDisposal, parsedAnnouncement) > 0
+  );
+  const disposalBadge =
+    parsedAnnouncement && parsedDisposal
+      ? disposalAfterNotice
+        ? '공고일 이후 처분 (유주택 주의)'
+        : `처분 후 ${formatDurationKorean(
+            fullMonthsBetween(parsedDisposal, parsedAnnouncement)
+          )} 경과`
+      : null;
 
   const incomeSpec = isPublicRental
     ? calcPublicRentalIncomeLimitWon(
@@ -356,23 +379,15 @@ export function Step2TrapCheck({
               <h2 className="mt-1 text-sm font-bold text-[#191F28]">과거 주택 처분일 상세 확인</h2>
             </div>
 
-            <div className="space-y-1.5">
-              <label
-                htmlFor="housingDisposalDate"
-                className="block text-sm font-semibold text-[#191F28]"
-              >
-                가장 최근 주택을 처분(매도 등기 완료)한 날짜
-              </label>
-              <input
-                id="housingDisposalDate"
-                type="text"
-                inputMode="numeric"
-                value={input.housingDisposalDate}
-                onChange={(e) => onChange({ housingDisposalDate: e.target.value })}
-                placeholder="최근 주택 처분일 예: 2024-05-20"
-                className="tabular-nums w-full rounded-xl border border-[#D1D6DB] bg-white px-3.5 py-2.5 text-sm text-[#191F28] placeholder:text-[#8B95A1] focus:border-[#1B56E8] focus:outline-none"
-              />
-            </div>
+            <DateInput
+              id="housingDisposalDate"
+              label="가장 최근 주택을 처분(매도 등기 완료)한 날짜"
+              value={input.housingDisposalDate}
+              onChange={(v) => onChange({ housingDisposalDate: v })}
+              placeholder="최근 처분일 예: 2024-05-20 (숫자 8자리 가능)"
+              helperBadge={disposalBadge}
+              helperBadgeTone={disposalAfterNotice ? 'amber' : 'blue'}
+            />
 
             <ChoiceGroup
               label="상속으로 취득한 공유지분을 부적격 통보 후 3개월 내 처분한 경우인가요?"

@@ -24,7 +24,15 @@ import {
   extractTextFromPdfFile,
 } from '../engine/pdfExtractor';
 import { enhanceNoticeWithGemini } from '../engine/geminiNoticeClient';
+import {
+  compareSimpleDate,
+  formatDurationKorean,
+  fullMonthsBetween,
+  fullYearsBetween,
+  parseDateString,
+} from '../engine/dateUtils';
 import { ChoiceGroup } from './ChoiceGroup';
+import { DateInput } from './DateInput';
 
 export interface ParsedPdfMeta {
   fileName: string;
@@ -116,6 +124,64 @@ export function Step1Input({
 
   const activePreset = PRESET_SCENARIOS.find((p) => p.id === activePresetId) ?? null;
   const secondaryPresets = PRESET_SCENARIOS.slice(1, 3);
+
+  const parsedAnnouncement = parseDateString(input.announcementDate);
+  const parsedBirth = parseDateString(input.birthDate);
+  const parsedSubscription = parseDateString(input.subscriptionDate);
+  const parsedMarriage = parseDateString(input.marriageDate);
+  const parsedSpouseSubscription = parseDateString(input.spouseSubscriptionDate);
+
+  const announcementBadge =
+    parsedNotice?.announcementDate && parsedNotice.announcementDate === input.announcementDate
+      ? '공고문 자동 추출'
+      : '기준일 적용';
+
+  const birthAfterNotice = Boolean(
+    parsedAnnouncement && parsedBirth && compareSimpleDate(parsedBirth, parsedAnnouncement) >= 0
+  );
+  const birthBadge =
+    parsedAnnouncement && parsedBirth
+      ? birthAfterNotice
+        ? '공고일 이전이어야 함'
+        : `공고일 기준 만 ${fullYearsBetween(parsedBirth, parsedAnnouncement)}세`
+      : null;
+
+  const subscriptionAfterNotice = Boolean(
+    parsedAnnouncement &&
+      parsedSubscription &&
+      compareSimpleDate(parsedSubscription, parsedAnnouncement) > 0
+  );
+  const subscriptionBadge =
+    parsedAnnouncement && parsedSubscription
+      ? subscriptionAfterNotice
+        ? '공고일 이전이어야 함'
+        : `공고일 기준 가입 ${formatDurationKorean(
+            fullMonthsBetween(parsedSubscription, parsedAnnouncement)
+          )}`
+      : null;
+
+  const marriageAfterNotice = Boolean(
+    parsedAnnouncement &&
+      parsedMarriage &&
+      compareSimpleDate(parsedMarriage, parsedAnnouncement) > 0
+  );
+  const marriageBadge =
+    parsedAnnouncement && parsedMarriage
+      ? marriageAfterNotice
+        ? '공고일 이전이어야 함'
+        : `혼인 경과 ${formatDurationKorean(
+            fullMonthsBetween(parsedMarriage, parsedAnnouncement)
+          )}`
+      : null;
+
+  const spouseSubscriptionBadge =
+    parsedAnnouncement &&
+    parsedSpouseSubscription &&
+    compareSimpleDate(parsedSpouseSubscription, parsedAnnouncement) <= 0
+      ? `배우자 가입 ${formatDurationKorean(
+          fullMonthsBetween(parsedSpouseSubscription, parsedAnnouncement)
+        )}`
+      : null;
 
   const handleParseNoticeText = () => {
     const parsed = parseRecruitmentNotice(noticeRawText);
@@ -662,35 +728,24 @@ export function Step1Input({
 
         {/* 공고 정보 */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div className="space-y-1.5">
-            <label htmlFor="announcementDate" className="block text-sm font-semibold text-[#191F28]">
-              입주자모집공고일
-            </label>
-            <input
-              id="announcementDate"
-              type="text"
-              inputMode="numeric"
-              value={input.announcementDate}
-              onChange={(e) => onChange({ announcementDate: e.target.value })}
-              placeholder="입주자모집공고일 예: 2026-12-05"
-              className="tabular-nums w-full rounded-xl border border-[#D1D6DB] bg-white px-3.5 py-2.5 text-sm text-[#191F28] placeholder:text-[#8B95A1] focus:border-[#1B56E8] focus:outline-none"
-            />
-          </div>
+          <DateInput
+            id="announcementDate"
+            label="입주자모집공고일"
+            value={input.announcementDate}
+            onChange={(v) => onChange({ announcementDate: v })}
+            placeholder="공고일 예: 2026-12-05 (숫자 8자리 가능)"
+            helperBadge={announcementBadge}
+          />
 
-          <div className="space-y-1.5">
-            <label htmlFor="birthDate" className="block text-sm font-semibold text-[#191F28]">
-              신청자 생년월일
-            </label>
-            <input
-              id="birthDate"
-              type="text"
-              inputMode="numeric"
-              value={input.birthDate}
-              onChange={(e) => onChange({ birthDate: e.target.value })}
-              placeholder="신청자 생년월일 예: 1994-05-10"
-              className="tabular-nums w-full rounded-xl border border-[#D1D6DB] bg-white px-3.5 py-2.5 text-sm text-[#191F28] placeholder:text-[#8B95A1] focus:border-[#1B56E8] focus:outline-none"
-            />
-          </div>
+          <DateInput
+            id="birthDate"
+            label="신청자 생년월일"
+            value={input.birthDate}
+            onChange={(v) => onChange({ birthDate: v })}
+            placeholder="생년월일 예: 1994-05-10 (숫자 8자리 가능)"
+            helperBadge={birthBadge}
+            helperBadgeTone={birthAfterNotice ? 'amber' : 'blue'}
+          />
         </div>
 
         <ChoiceGroup
@@ -752,57 +807,38 @@ export function Step1Input({
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div className="space-y-1.5">
-            <label htmlFor="subscriptionDate" className="block text-sm font-semibold text-[#191F28]">
-              본인 청약통장 최초 가입일
-            </label>
-            <input
-              id="subscriptionDate"
-              type="text"
-              inputMode="numeric"
-              value={input.subscriptionDate}
-              onChange={(e) => onChange({ subscriptionDate: e.target.value })}
-              placeholder="본인 청약통장 가입일 예: 2018-03-01"
-              className="tabular-nums w-full rounded-xl border border-[#D1D6DB] bg-white px-3.5 py-2.5 text-sm text-[#191F28] placeholder:text-[#8B95A1] focus:border-[#1B56E8] focus:outline-none"
-            />
-          </div>
+          <DateInput
+            id="subscriptionDate"
+            label="본인 청약통장 최초 가입일"
+            value={input.subscriptionDate}
+            onChange={(v) => onChange({ subscriptionDate: v })}
+            placeholder="가입일 예: 2011-05-07 (숫자 8자리 20110507 가능)"
+            helperBadge={subscriptionBadge}
+            helperBadgeTone={subscriptionAfterNotice ? 'amber' : 'blue'}
+          />
 
           {input.maritalStatus === 'married' && (
-            <div className="space-y-1.5">
-              <label htmlFor="marriageDate" className="block text-sm font-semibold text-[#191F28]">
-                혼인신고일
-              </label>
-              <input
-                id="marriageDate"
-                type="text"
-                inputMode="numeric"
-                value={input.marriageDate}
-                onChange={(e) => onChange({ marriageDate: e.target.value })}
-                placeholder="혼인신고일 예: 2024-04-01"
-                className="tabular-nums w-full rounded-xl border border-[#D1D6DB] bg-white px-3.5 py-2.5 text-sm text-[#191F28] placeholder:text-[#8B95A1] focus:border-[#1B56E8] focus:outline-none"
-              />
-            </div>
+            <DateInput
+              id="marriageDate"
+              label="혼인신고일"
+              value={input.marriageDate}
+              onChange={(v) => onChange({ marriageDate: v })}
+              placeholder="혼인신고일 예: 2024-04-01 (숫자 8자리 가능)"
+              helperBadge={marriageBadge}
+              helperBadgeTone={marriageAfterNotice ? 'amber' : 'blue'}
+            />
           )}
         </div>
 
         {input.maritalStatus === 'married' && (
-          <div className="space-y-1.5">
-            <label
-              htmlFor="spouseSubscriptionDate"
-              className="block text-sm font-semibold text-[#191F28]"
-            >
-              배우자 청약통장 최초 가입일 (선택 · 민영 합산 시 최대 +3점)
-            </label>
-            <input
-              id="spouseSubscriptionDate"
-              type="text"
-              inputMode="numeric"
-              value={input.spouseSubscriptionDate}
-              onChange={(e) => onChange({ spouseSubscriptionDate: e.target.value })}
-              placeholder="배우자 통장 가입일 (없으면 비움) 예: 2021-06-15"
-              className="tabular-nums w-full rounded-xl border border-[#D1D6DB] bg-white px-3.5 py-2.5 text-sm text-[#191F28] placeholder:text-[#8B95A1] focus:border-[#1B56E8] focus:outline-none"
-            />
-          </div>
+          <DateInput
+            id="spouseSubscriptionDate"
+            label="배우자 청약통장 최초 가입일 (선택 · 민영 합산 시 최대 +3점)"
+            value={input.spouseSubscriptionDate}
+            onChange={(v) => onChange({ spouseSubscriptionDate: v })}
+            placeholder="배우자 가입일 예: 2021-06-15 (없으면 비움)"
+            helperBadge={spouseSubscriptionBadge}
+          />
         )}
 
         <ChoiceGroup
