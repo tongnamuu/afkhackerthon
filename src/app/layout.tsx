@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "청약 부적격 사전 점검기",
+  title: "나 청약되니?",
   description: "청약 넣기 전에 내 가점과 무주택 인정 여부를 조문 근거와 함께 확인해요.",
 };
 

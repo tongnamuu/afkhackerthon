@@ -55,7 +55,7 @@ export function Navbar() {
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <span className="text-[15px] sm:text-[17px] font-black tracking-tight text-[var(--fg)] whitespace-nowrap">
-                청약 부적격 사전 점검기
+                나 청약되니?
               </span>
             </div>
             <p className="hidden sm:block text-[13px] text-[var(--muted)] whitespace-nowrap">

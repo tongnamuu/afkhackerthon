@@ -38,6 +38,7 @@ export interface EvaluationInput {
     isHouseholder: boolean;
     hasOwnHouse: boolean;
     spouseHasHouse?: boolean;
+    homelessSinceDate?: string | null; // 본인·배우자가 예전에 가진 집을 처분한 날 (소유권 이전등기 접수일)
     parents?: ParentInput[];
     children?: ChildInput[];
     bankbookJoinDate: string; // "YYYY-MM-DD"
@@ -131,7 +132,7 @@ export class CheongyakEvaluator {
         const exclusion = traps.find((t) => t.trapId === "PARENT_HOME_DEPENDENT_EXCLUSION");
         if (exclusion && input.parents) {
             const wrongTotal = scores.totalScore + input.parents.length * 5;
-            exclusion.description += ` 부모님 ${input.parents.length}명을 넣으면 ${wrongTotal}점이 되고, 이 점수로 당첨되면 취소돼요.`;
+            exclusion.description += ` 부모 ${input.parents.length}명을 부양가족에 넣으면 ${wrongTotal}점이 되는 오류가 생기고, 이 점수로 당첨되면 취소돼요.`;
         }
 
         // 6) 법령 근거 조문 매핑
@@ -227,61 +228,51 @@ export class CheongyakEvaluator {
         }
 
         // 무주택기간 산정 기산점 (별표 1 제1호 가목 3))
+        // 만 30세가 된 날, 만 30세 전 혼인신고일, 집을 처분한 날 가운데 가장 늦은 날부터 센다
         const ageAtAnnouncement = differenceInYears(announcement, birth);
+        if (!input.isMarried && ageAtAnnouncement < 30) {
+            traps.push({
+                trapId: "HOMESLESS_CALC_START",
+                level: "INFO",
+                title: "만 30세 전이라 무주택기간은 0점이에요",
+                description: "미혼이면 만 30세가 된 날부터 무주택기간을 세요.",
+                statutoryBasis: LEGAL_CLAUSES.HOMESLESS_CALC_START.clause,
+            });
+            return { isHomeless: true, homelessYears: 0, homelessPeriodText: "0년 (만 30세 미만 미혼)", isEligibleForHomelessPoints: false, traps };
+        }
 
-        if (!input.isMarried) {
-            // 미혼인 경우: 만 30세 이상부터 기산
-            if (ageAtAnnouncement < 30) {
+        const thirtyYearsDate = new Date(birth);
+        thirtyYearsDate.setFullYear(birth.getFullYear() + 30);
+        let start = thirtyYearsDate;
+        if (input.isMarried && input.marriageDate) {
+            const marriage = parseISO(input.marriageDate);
+            if (differenceInYears(marriage, birth) < 30) {
+                start = marriage;
                 traps.push({
                     trapId: "HOMESLESS_CALC_START",
                     level: "INFO",
-                    title: "만 30세 전이라 무주택기간은 0점이에요",
-                    description: "미혼이면 만 30세가 된 날부터 무주택기간을 세요.",
+                    title: "만 30세 전에 결혼해 혼인신고일부터 세요",
+                    description: `혼인신고일(${input.marriageDate})부터 무주택기간을 계산해요.`,
                     statutoryBasis: LEGAL_CLAUSES.HOMESLESS_CALC_START.clause,
                 });
-                return { isHomeless: true, homelessYears: 0, homelessPeriodText: "0년 (만 30세 미만 미혼)", isEligibleForHomelessPoints: false, traps };
-            } else {
-                // 만 30세 생일부터 경과 연수
-                const thirtyYearsDate = new Date(birth);
-                thirtyYearsDate.setFullYear(birth.getFullYear() + 30);
-                const years = differenceInYears(announcement, thirtyYearsDate);
-                const totalMonths = differenceInMonths(announcement, thirtyYearsDate);
-                const remainingMonths = totalMonths % 12;
-                const homelessPeriodText = `${years}년 ${remainingMonths}개월`;
-
-                return { isHomeless: true, homelessYears: Math.max(0, years), homelessPeriodText, isEligibleForHomelessPoints: true, traps };
             }
-        } else {
-            // 기혼인 경우: 만 30세 이전 혼인했으면 혼인신고일부터 기산
-            if (input.marriageDate) {
-                const marriage = parseISO(input.marriageDate);
-                const marriageAge = differenceInYears(marriage, birth);
-                if (marriageAge < 30) {
-                    const yearsFromMarriage = differenceInYears(announcement, marriage);
-                    const totalMonths = differenceInMonths(announcement, marriage);
-                    const remainingMonths = totalMonths % 12;
-                    const homelessPeriodText = `${yearsFromMarriage}년 ${remainingMonths}개월`;
-
-                    traps.push({
-                        trapId: "HOMESLESS_CALC_START",
-                        level: "INFO",
-                        title: "만 30세 전에 결혼해 혼인신고일부터 세요",
-                        description: `혼인신고일(${input.marriageDate})부터 무주택기간을 계산해요.`,
-                        statutoryBasis: LEGAL_CLAUSES.HOMESLESS_CALC_START.clause,
-                    });
-                    return { isHomeless: true, homelessYears: Math.max(0, yearsFromMarriage), homelessPeriodText, isEligibleForHomelessPoints: true, traps };
-                }
-            }
-            // 만 30세 이후 혼인한 경우
-            const thirtyYearsDate = new Date(birth);
-            thirtyYearsDate.setFullYear(birth.getFullYear() + 30);
-            const years = differenceInYears(announcement, thirtyYearsDate);
-            const totalMonths = differenceInMonths(announcement, thirtyYearsDate);
-            const remainingMonths = totalMonths % 12;
-            const homelessPeriodText = `${years}년 ${remainingMonths}개월`;
-
-            return { isHomeless: true, homelessYears: Math.max(0, years), homelessPeriodText, isEligibleForHomelessPoints: true, traps };
         }
+        if (input.homelessSinceDate) {
+            const since = parseISO(input.homelessSinceDate);
+            if (since > start) {
+                start = since;
+                traps.push({
+                    trapId: "HOMESLESS_SINCE_DISPOSAL",
+                    level: "INFO",
+                    title: "집을 판 날부터 무주택기간을 세요",
+                    description: `집을 처분한 ${input.homelessSinceDate}부터 무주택기간을 계산해요.`,
+                    statutoryBasis: LEGAL_CLAUSES.HOMESLESS_CALC_START.clause,
+                });
+            }
+        }
+        const totalMonths = Math.max(0, differenceInMonths(announcement, start));
+        const years = Math.floor(totalMonths / 12);
+        return { isHomeless: true, homelessYears: years, homelessPeriodText: `${years}년 ${totalMonths % 12}개월`, isEligibleForHomelessPoints: true, traps };
     }
 
     private calculateDependents(

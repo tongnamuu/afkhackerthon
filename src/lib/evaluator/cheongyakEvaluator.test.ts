@@ -289,4 +289,74 @@ describe("@DisplayName: 청약 부적격 및 가점 평가 엔진", () => {
         expect(result.scores.bankbookScore).toBe(14);  // 통장 12년 9개월 = 14점
         expect(result.scores.totalScore).toBe(33);     // 총점 33점
     });
+
+    it("측정 사례 A: 등본 3년이 안 된 아버지는 빠지고 어머니만 부양가족이라 24점이다", () => {
+        // arrange (동생처럼 부양가족이 될 수 없는 세대원은 입력하지 않는다)
+        const evaluator = new CheongyakEvaluator();
+
+        // act
+        const result = evaluator.evaluate({
+            announcementDate: "2026-12-01",
+            birthDate: "1995-03-10",
+            isMarried: false,
+            isHouseholder: true,
+            hasOwnHouse: false,
+            parents: [
+                { relation: "MOTHER", age: 58, hasHouse: false, registeredSameAddressYears: 5.8, continuousAbroadStayOver90Days: false },
+                { relation: "FATHER", age: 60, hasHouse: false, registeredSameAddressYears: 2.5, continuousAbroadStayOver90Days: false },
+            ],
+            bankbookJoinDate: "2018-07-05",
+        });
+
+        // assert
+        expect(result.scores.homelessScore).toBe(4);
+        expect(result.recognizedDependentsCount).toBe(1);
+        expect(result.scores.dependentsScore).toBe(10);
+        expect(result.scores.bankbookScore).toBe(10);
+        expect(result.scores.totalScore).toBe(24);
+    });
+
+    it("측정 사례 B: 배우자가 집을 판 날이 혼인신고일보다 늦으면 판 날부터 세어 8점이다", () => {
+        // arrange
+        const evaluator = new CheongyakEvaluator();
+
+        // act
+        const result = evaluator.evaluate({
+            announcementDate: "2026-12-01",
+            birthDate: "1992-08-20",
+            isMarried: true,
+            marriageDate: "2019-05-10",
+            isHouseholder: true,
+            hasOwnHouse: false,
+            spouseHasHouse: false,
+            homelessSinceDate: "2023-06-15",
+            bankbookJoinDate: "2018-01-01",
+        });
+
+        // assert
+        expect(result.homelessPeriodText).toBe("3년 5개월");
+        expect(result.scores.homelessScore).toBe(8);
+    });
+
+    it("측정 사례 C: 배우자 통장 합산은 3점 상한이라 통장 항목이 15점이다", () => {
+        // arrange
+        const evaluator = new CheongyakEvaluator();
+
+        // act
+        const result = evaluator.evaluate({
+            announcementDate: "2026-12-01",
+            birthDate: "1988-01-01",
+            isMarried: true,
+            marriageDate: "2015-01-01",
+            isHouseholder: true,
+            hasOwnHouse: false,
+            bankbookJoinDate: "2016-09-01",
+            spouseBankbookJoinDate: "2010-01-10",
+        });
+
+        // assert
+        expect(result.scores.bankbookMainScore).toBe(12);
+        expect(result.scores.bankbookSpouseScore).toBe(3);
+        expect(result.scores.bankbookScore).toBe(15);
+    });
 });

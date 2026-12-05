@@ -21,6 +21,7 @@ import type { AnnouncementRegion } from "@/lib/evaluator/cheongyakEvaluator";
 interface ParentFormRow {
   relation: "FATHER" | "MOTHER";
   label: string;
+  since: string; // 같은 등본에 오른 날 (부모님마다 기간이 다를 때만 사용)
   age: string;
   hasHouse: boolean;
   abroadOver90Days: boolean;
@@ -28,8 +29,8 @@ interface ParentFormRow {
 
 // 기획안 ver3 예시 사례: 아버지(63세) 명의 아파트 1채, 어머니 61세
 const EXAMPLE_PARENTS: ParentFormRow[] = [
-  { relation: "FATHER", label: "아버지", age: "63", hasHouse: true, abroadOver90Days: false },
-  { relation: "MOTHER", label: "어머니", age: "61", hasHouse: false, abroadOver90Days: false },
+  { relation: "FATHER", label: "아버지", age: "63", hasHouse: true, abroadOver90Days: false, since: "" },
+  { relation: "MOTHER", label: "어머니", age: "61", hasHouse: false, abroadOver90Days: false, since: "" },
 ];
 
 const toggleClass = (active: boolean) =>
@@ -84,6 +85,41 @@ export function MainChecker() {
   const [parentResidenceYears, setParentResidenceYears] = useState<string>("5");
   const [parents, setParents] = useState<ParentFormRow[]>(EXAMPLE_PARENTS);
   const [childCount, setChildCount] = useState<string>("0");
+  const [perParentPeriod, setPerParentPeriod] = useState<boolean>(false);
+  const [soldHouse, setSoldHouse] = useState<boolean>(false);
+  const [soldDate, setSoldDate] = useState<string>("");
+  // 가족이 보낸 확인 링크로 들어왔을 때 확인할 항목 (서버 저장 없이 URL 쿼리로만 받는다)
+  const [sharedChecks, setSharedChecks] = useState<string[]>([]);
+  const [shareMsg, setShareMsg] = useState<string>("");
+
+  useEffect(() => {
+    const raw = new URLSearchParams(window.location.search).get("check");
+    if (!raw) return;
+    try {
+      const items = JSON.parse(raw);
+      if (Array.isArray(items)) setSharedChecks(items.filter((it) => typeof it === "string").slice(0, 5));
+    } catch {
+      // 잘못된 링크는 무시하고 일반 화면을 보여 준다
+    }
+  }, []);
+
+  const handleShareChecks = async () => {
+    const items: string[] = (reportData?.result?.traps || [])
+      .filter((it: any) => it.level !== "INFO")
+      .map((it: any) => it.title);
+    const link = `${window.location.origin}/?check=${encodeURIComponent(JSON.stringify(items))}`;
+    try {
+      await navigator.clipboard.writeText(link);
+      setShareMsg("링크를 복사했어요. 배우자나 부모님에게 보내 주세요.");
+    } catch {
+      setShareMsg(link);
+    }
+  };
+
+  const handleStartOwnCheck = () => {
+    window.history.replaceState(null, "", window.location.pathname);
+    setSharedChecks([]);
+  };
 
   // 결과 상태
   const [reportData, setReportData] = useState<any>(null);
@@ -124,6 +160,9 @@ export function MainChecker() {
     setParentResidenceYears("5");
     setParents(EXAMPLE_PARENTS);
     setChildCount("0");
+    setPerParentPeriod(false);
+    setSoldHouse(false);
+    setSoldDate("");
 
     // 2단계로 부드럽게 안내
     setCurrentStep(2);
@@ -212,6 +251,7 @@ export function MainChecker() {
           marriageDate: isMarried ? marriageDate : undefined,
           hasOwnHouse,
           spouseHasHouse: isMarried ? spouseHasHouse : false,
+          homelessSinceDate: soldHouse && soldDate ? soldDate : null,
           bankbookJoinDate,
           spouseBankbookJoinDate: isMarried && spouseBankbookJoinDate ? spouseBankbookJoinDate : undefined,
           parents: hasParent
@@ -219,7 +259,9 @@ export function MainChecker() {
                 relation: it.relation,
                 age: parseInt(it.age, 10) || 0,
                 hasHouse: it.hasHouse,
-                registeredSameAddressYears: residenceYears,
+                registeredSameAddressYears: perParentPeriod
+                  ? monthsSince(it.since, announcementDate) / 12
+                  : residenceYears,
                 continuousAbroadStayOver90Days: it.abroadOver90Days,
               }))
             : [],
@@ -297,6 +339,26 @@ export function MainChecker() {
 
   return (
     <div className="max-w-[880px] mx-auto px-4 py-8 space-y-8">
+      {sharedChecks.length > 0 && (
+        <section className="bg-[var(--surface)] border border-[var(--accent-line)] rounded-2xl p-6 sm:p-8 shadow-xs space-y-3">
+          <h2 className="text-lg font-bold text-[var(--fg)]">가족이 청약 전에 확인을 부탁했어요</h2>
+          <ul className="space-y-1.5 text-[15px] text-[var(--body-text)] list-disc pl-5">
+            {sharedChecks.map((it) => (
+              <li key={it}>{it}</li>
+            ))}
+          </ul>
+          <p className="text-[14px] text-[var(--muted)]">
+            등본과 집 소유 여부가 맞는지 확인해 주세요. 내 청약 가점도 바로 점검할 수 있어요.
+          </p>
+          <button
+            type="button"
+            onClick={handleStartOwnCheck}
+            className="w-full sm:w-auto px-6 py-3 rounded-xl bg-[#0050d9] hover:bg-[#003fb0] text-white text-[15px] font-bold"
+          >
+            내 청약도 점검하기
+          </button>
+        </section>
+      )}
       {/* 1. 상단 소개 및 예시로 체험하기 큰 버튼 (인터랙티브 요소 최상단) */}
       <section className="bg-[var(--surface)] border border-[var(--line)] rounded-2xl p-6 sm:p-8 shadow-xs">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -627,6 +689,30 @@ export function MainChecker() {
             )}
           </div>
 
+          {/* 예전에 집을 판 적이 있을 때만 처분일 입력 */}
+          <div className="space-y-1.5">
+            <label className="text-[14px] font-medium text-[var(--body-text)]">
+              예전에 집을 판 적 있나요? (본인·배우자)
+            </label>
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" onClick={() => setSoldHouse(false)} className={toggleClass(!soldHouse)}>
+                판 적 없어요
+              </button>
+              <button type="button" onClick={() => setSoldHouse(true)} className={toggleClass(soldHouse)}>
+                판 적 있어요
+              </button>
+            </div>
+            {soldHouse && (
+              <input
+                type="text"
+                value={soldDate}
+                onChange={(e) => setSoldDate(e.target.value)}
+                placeholder="판 날(소유권 이전등기 접수일) 예: 2023-06-15"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--line)] bg-[var(--bg)] text-[15px] text-[var(--fg)] focus:outline-none focus:ring-2 focus:ring-[#0050d9]"
+              />
+            )}
+          </div>
+
           {/* 청약통장 가입일 */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
@@ -686,8 +772,16 @@ export function MainChecker() {
                     value={parentResidenceYears}
                     onChange={(e) => setParentResidenceYears(e.target.value)}
                     placeholder="기간(년) 예: 5"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--line)] bg-[var(--bg)] text-[15px] text-[var(--fg)] focus:outline-none focus:ring-2 focus:ring-[#0050d9]"
+                    disabled={perParentPeriod}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--line)] bg-[var(--bg)] text-[15px] text-[var(--fg)] focus:outline-none focus:ring-2 focus:ring-[#0050d9] disabled:opacity-50"
                   />
+                  <button
+                    type="button"
+                    onClick={() => setPerParentPeriod(!perParentPeriod)}
+                    className="text-[13px] font-semibold text-[#0050d9] underline"
+                  >
+                    {perParentPeriod ? "기간을 한 번에 입력할게요" : "부모님마다 기간이 달라요"}
+                  </button>
                 </div>
 
                 {parents.map((it, idx) => {
@@ -706,6 +800,15 @@ export function MainChecker() {
                           className="w-40 px-3 py-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-[15px] text-[var(--fg)] focus:outline-none focus:ring-2 focus:ring-[#0050d9]"
                         />
                       </div>
+                      {perParentPeriod && (
+                        <input
+                          type="text"
+                          value={it.since}
+                          onChange={(e) => update({ since: e.target.value })}
+                          placeholder={`${it.label}와 같은 등본에 오른 날 예: 2021-02-01`}
+                          className="w-full px-3 py-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-[15px] text-[var(--fg)] focus:outline-none focus:ring-2 focus:ring-[#0050d9]"
+                        />
+                      )}
                       <div className="grid grid-cols-2 gap-2">
                         <button type="button" onClick={() => update({ hasHouse: false })} className={toggleClass(!it.hasHouse)}>
                           {it.label} 집 없음
@@ -976,7 +1079,7 @@ export function MainChecker() {
                     onClick={() => setOpenLawDetail(!openLawDetail)}
                     className="w-full py-2.5 px-4 rounded-xl border border-[var(--line)] bg-[var(--bg)] hover:bg-[var(--chip)] text-[14px] font-medium text-[var(--body-text)] flex items-center justify-between transition-colors"
                   >
-                    <span>조문 원문 보기</span>
+                    <span>조문 요약 보기</span>
                     {openLawDetail ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                   </button>
 
@@ -987,7 +1090,7 @@ export function MainChecker() {
                           「주택공급에 관한 규칙」 제53조 제6호
                         </strong>
                         <p>
-                          60세 이상의 직계존속(배우자의 직계존속을 포함한다)이 주택을 소유하고 있는 경우에는 주택을 소유하지 아니한 것으로 본다. 다만, 공공임대주택 또는 특별공급 등의 경우에는 그러하지 아니하다.
+                          60세 이상 직계존속(배우자의 직계존속 포함)이 주택을 소유한 경우는 무주택으로 봐요. 단, 제46조 등에 따른 특별공급과 공공임대주택 공급에는 이 예외(제6호)를 적용하지 않아요.
                         </p>
                       </div>
                       <div>
@@ -995,12 +1098,33 @@ export function MainChecker() {
                           「주택공급에 관한 규칙」 별표 1 제1호 라목 (부양가족의 인정기준)
                         </strong>
                         <p>
-                          직계존속과 그 배우자 중 한 사람이라도 주택을 소유하고 있는 경우에는 그 직계존속과 그 배우자는 모두 부양가족으로 보지 아니한다.
+                          직계존속과 그 배우자 중 한 명이라도 주택을 소유하면 두 사람 모두 부양가족으로 보지 않아요.
                         </p>
                       </div>
+                      <p className="text-[13px] text-[var(--muted)]">
+                        요약이에요. 원문은{" "}
+                        <a href="https://www.law.go.kr/법령/주택공급에관한규칙" className="underline text-[#0050d9]">
+                          국가법령정보센터 주택공급에 관한 규칙(2026-11-24 시행)
+                        </a>
+                        에서 확인해요.
+                      </p>
                     </div>
                   )}
                 </div>
+
+                {/* 확인이 필요한 항목을 가족에게 링크로 보내기 */}
+                {reportData.result?.traps?.some((it: any) => it.level !== "INFO") && (
+                  <div className="space-y-2">
+                    <button
+                      type="button"
+                      onClick={handleShareChecks}
+                      className="w-full py-3 rounded-xl border border-[var(--accent-line)] bg-[var(--accent-soft)] text-[15px] font-bold text-[#0050d9]"
+                    >
+                      배우자, 부모님에게 확인 링크 보내기
+                    </button>
+                    {shareMsg && <p className="text-[13px] text-[var(--muted)] break-all">{shareMsg}</p>}
+                  </div>
+                )}
 
                 {/* 다시 점검 버튼 */}
                 <div className="pt-4 flex justify-between items-center border-t border-[var(--line)]">
