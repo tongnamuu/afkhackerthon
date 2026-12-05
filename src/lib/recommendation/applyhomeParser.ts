@@ -148,8 +148,8 @@ export function filterEligiblePrivateSubscriptions(
 
         // 7) 부적격 시 불이익 기간 (제58조 제3항)
         const penaltyDescription = isMetropolitan
-            ? "수도권 1년간 다른 분양주택 입주자 선정 제한 (제58조 제3항)"
-            : "비수도권 6개월간 다른 분양주택 입주자 선정 제한 (제58조 제3항)";
+            ? "수도권 1년 제한"
+            : "6개월 제한 (투기과열·청약과열 지역은 1년)";
 
         results.push({
             pblancNo: item.pblancNo,

@@ -57,12 +57,9 @@ export function Navbar() {
               <span className="text-[15px] sm:text-[17px] font-black tracking-tight text-[var(--fg)] whitespace-nowrap">
                 청약 부적격 사전 점검기
               </span>
-              <span className="hidden sm:inline-flex text-[12px] font-bold px-2 py-0.5 rounded-full bg-[#e8f2ff] text-[#0050d9] whitespace-nowrap">
-                2026.11 개정 반영
-              </span>
             </div>
             <p className="hidden sm:block text-[13px] text-[var(--muted)] whitespace-nowrap">
-              「주택공급에 관한 규칙」 제53조 & 별표 1 기준
+              2026년 11월 24일 시행 규칙 기준
             </p>
           </div>
         </div>

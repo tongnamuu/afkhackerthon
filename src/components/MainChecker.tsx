@@ -40,7 +40,7 @@ const toggleClass = (active: boolean) =>
   }`;
 
 const REGION_OPTIONS: { value: AnnouncementRegion; label: string }[] = [
-  { value: "METROPOLITAN", label: "수도권 (서울/경기/인천)" },
+  { value: "METROPOLITAN", label: "수도권" },
   { value: "NON_METROPOLITAN", label: "수도권 밖" },
   { value: "NON_METRO_OVERHEATED", label: "수도권 밖 투기과열·청약과열" },
   { value: "DEPRESSED_AREA", label: "위축지역" },
@@ -135,11 +135,11 @@ export function MainChecker() {
     if (!file) return;
 
     setPdfLoading(true);
-    setPdfProgressText("PDF 파일을 분석하는 중입니다...");
+    setPdfProgressText("PDF를 읽고 있어요");
 
     try {
       const result = await extractTextFromPdf(file, (current, total) => {
-        setPdfProgressText(`PDF 분석 중 (${current}/${total} 페이지)`);
+        setPdfProgressText(`PDF 읽는 중 (${current}/${total}쪽)`);
       });
 
       setAnnouncementText(result.sampledText);
@@ -148,7 +148,7 @@ export function MainChecker() {
         setIsPublicRentalNotice(true);
         setPublicRentalNoticeMsg(
           result.publicRentalMessage ||
-            "이 공고는 공공임대(국민임대 등)라 일반공급 가점제 점검 범위 밖입니다. 소득·자산 기준과 순위는 공고문과 마이홈에서 확인하세요."
+            "공공임대 공고는 가점제로 뽑지 않아 점검할 수 없어요. 소득·자산 기준과 순위는 공고문과 마이홈에서 확인해요."
         );
       } else {
         setIsPublicRentalNotice(false);
@@ -172,7 +172,7 @@ export function MainChecker() {
         }
       }
     } catch (err: any) {
-      alert(err.message || "PDF 텍스트 추출에 실패했습니다. 공고문 글을 복사해 붙여넣어 주세요.");
+      alert(err.message || "PDF에서 글자를 읽지 못했어요. 공고문 내용을 복사해 붙여넣어 주세요.");
     } finally {
       setPdfLoading(false);
       setPdfProgressText("");
@@ -189,13 +189,13 @@ export function MainChecker() {
         isPublicRental: true,
         publicRentalMessage:
           publicRentalNoticeMsg ||
-          "이 공고는 공공임대(국민임대 등)라 일반공급 가점제 점검 범위 밖입니다. 소득·자산 기준과 순위는 공고문과 마이홈에서 확인하세요.",
+          "공공임대 공고는 가점제로 뽑지 않아 점검할 수 없어요. 소득·자산 기준과 순위는 공고문과 마이홈에서 확인해요.",
       });
       return;
     }
 
     setLoading(true);
-    setLoadingMsg("주택공급에 관한 규칙 기준 점검 중입니다...");
+    setLoadingMsg("점검하고 있어요");
 
     try {
       const residenceYears = parseInt(parentResidenceYears, 10) || 0;
@@ -245,10 +245,10 @@ export function MainChecker() {
         // 추천 공고 로드
         fetchActiveSubscriptions(data.result);
       } else {
-        alert(data.error || "점검 중 오류가 발생했습니다.");
+        alert(data.error || "점검하지 못했어요. 다시 시도해 주세요.");
       }
     } catch (err) {
-      alert("서버 연결에 실패했습니다. 규칙 엔진으로 재시도합니다.");
+      alert("연결이 끊겼어요. 다시 시도해 주세요.");
     } finally {
       setLoading(false);
       setLoadingMsg("");
@@ -302,10 +302,10 @@ export function MainChecker() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <h1 className="text-xl sm:text-2xl font-black text-[var(--fg)] tracking-tight">
-              청약 부적격 사전 점검기
+              청약 넣기 전에 부적격부터 확인해요
             </h1>
             <p className="text-[15px] text-[var(--body-text)]">
-              공고문과 상황을 입력해 무주택 여부, 가점, 부적격 함정을 3단계로 점검하세요.
+              내 가점과 무주택 인정 여부를 조문 근거와 함께 알려드려요.
             </p>
           </div>
 
@@ -368,10 +368,10 @@ export function MainChecker() {
         <section className="bg-[var(--surface)] border border-[var(--line)] rounded-2xl p-6 sm:p-8 shadow-xs space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-4">
             <h2 className="text-lg font-bold text-[var(--fg)]">
-              1. 입주자모집공고 정보
+              공고 정보
             </h2>
             <span className="text-[13px] text-[var(--muted)]">
-              공고문 텍스트 또는 PDF 업로드
+              공고문을 붙여넣거나 PDF로 올려요
             </span>
           </div>
 
@@ -379,7 +379,7 @@ export function MainChecker() {
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <label className="text-[15px] font-semibold text-[var(--fg)]">
-                공고문 내용 붙여넣기
+                공고문
               </label>
               <div>
                 <input
@@ -396,7 +396,7 @@ export function MainChecker() {
                   className="px-3 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] hover:bg-[#e8f2ff] text-[13px] font-medium text-[var(--fg)] flex items-center gap-1.5 transition-colors"
                 >
                   <Upload className="w-3.5 h-3.5 text-[#0050d9]" />
-                  <span>{pdfLoading ? pdfProgressText || "PDF 분석 중..." : "PDF 공고문 불러오기"}</span>
+                  <span>{pdfLoading ? pdfProgressText || "PDF 읽는 중" : "PDF 올리기"}</span>
                 </button>
               </div>
             </div>
@@ -405,7 +405,7 @@ export function MainChecker() {
               rows={4}
               value={announcementText}
               onChange={(e) => setAnnouncementText(e.target.value)}
-              placeholder="입주자모집공고문 전문 또는 핵심 내용을 붙여넣으세요. 예: 올림픽파크 포레온 입주자모집공고일 2026-11-20 공급위치 서울특별시 강동구..."
+              placeholder="공고문 내용을 붙여넣어 주세요"
               className="w-full p-4 rounded-xl border border-[var(--line)] bg-[var(--bg)] text-[15px] text-[var(--fg)] placeholder:text-[var(--muted)] focus:outline-none focus:ring-2 focus:ring-[#0050d9]"
             />
           </div>
@@ -414,12 +414,11 @@ export function MainChecker() {
           {isPublicRentalNotice && (
             <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200 space-y-1">
               <div className="flex items-center gap-2 font-bold text-[15px]">
-                <AlertTriangle className="w-4 h-4 text-[#a35a00]" />
-                <span>공공임대 공고 감지 안내</span>
+                <span>공공임대 공고예요</span>
               </div>
               <p className="text-[14px] leading-relaxed">
                 {publicRentalNoticeMsg ||
-                  "이 공고는 공공임대(국민임대 등)라 일반공급 가점제 점검 범위 밖입니다. 소득·자산 기준과 순위는 공고문과 마이홈에서 확인하세요."}
+                  "공공임대 공고는 가점제로 뽑지 않아 점검할 수 없어요. 소득·자산 기준과 순위는 공고문과 마이홈에서 확인해요."}
               </p>
             </div>
           )}
@@ -441,13 +440,13 @@ export function MainChecker() {
 
             <div className="space-y-1.5">
               <label className="text-[14px] font-medium text-[var(--body-text)]">
-                입주자모집공고일 (기준일)
+                공고일
               </label>
               <input
                 type="text"
                 value={announcementDate}
                 onChange={(e) => setAnnouncementDate(e.target.value)}
-                placeholder="공고일 예: 2026-12-05"
+                placeholder="공고일 예: 2026-12-01"
                 className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--line)] bg-[var(--bg)] text-[15px] text-[var(--fg)] focus:outline-none focus:ring-2 focus:ring-[#0050d9]"
               />
             </div>
@@ -456,7 +455,7 @@ export function MainChecker() {
           {/* 지역 구분 토글 버튼 (기본 select 금지) */}
           <div className="space-y-2">
             <label className="text-[14px] font-medium text-[var(--body-text)]">
-              공급 지역 구분
+              공급 지역
             </label>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {REGION_OPTIONS.map((it) => (
@@ -478,7 +477,7 @@ export function MainChecker() {
               onClick={() => setCurrentStep(2)}
               className="px-6 py-3 rounded-xl bg-[#0050d9] hover:bg-[#003fb0] text-white text-[15px] font-bold transition-colors flex items-center gap-2"
             >
-              <span>다음: 내 상황 입력</span>
+              <span>다음</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
@@ -490,14 +489,14 @@ export function MainChecker() {
         <section className="bg-[var(--surface)] border border-[var(--line)] rounded-2xl p-6 sm:p-8 shadow-xs space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-4">
             <h2 className="text-lg font-bold text-[var(--fg)]">
-              2. 내 청약 상황 입력
+              내 상황
             </h2>
             <button
               type="button"
               onClick={() => setCurrentStep(1)}
               className="text-[13px] text-[#0050d9] font-semibold hover:underline text-left sm:text-right"
             >
-              공고 정보 다시 확인
+              공고 정보 고치기
             </button>
           </div>
 
@@ -505,20 +504,20 @@ export function MainChecker() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
               <label className="text-[14px] font-medium text-[var(--body-text)]">
-                본인 생년월일 (만 나이 및 무주택 기산점)
+                생년월일
               </label>
               <input
                 type="text"
                 value={birthDate}
                 onChange={(e) => setBirthDate(e.target.value)}
-                placeholder="생년월일 예: 1992-05-10"
+                placeholder="생년월일 예: 1990-04-15"
                 className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--line)] bg-[var(--bg)] text-[15px] text-[var(--fg)] focus:outline-none focus:ring-2 focus:ring-[#0050d9]"
               />
             </div>
 
             <div className="space-y-1.5">
               <label className="text-[14px] font-medium text-[var(--body-text)]">
-                세대주 여부 (일반공급 1순위 조건)
+                세대주인가요?
               </label>
               <div className="grid grid-cols-2 gap-2">
                 <button
@@ -530,7 +529,7 @@ export function MainChecker() {
                       : "border-[var(--line)] bg-[var(--bg)] text-[var(--fg)] hover:bg-[var(--chip)]"
                   }`}
                 >
-                  세대주 (본인)
+                  세대주
                 </button>
                 <button
                   type="button"
@@ -551,7 +550,7 @@ export function MainChecker() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
               <label className="text-[14px] font-medium text-[var(--body-text)]">
-                혼인 여부
+                결혼했나요?
               </label>
               <div className="grid grid-cols-2 gap-2">
                 <button
@@ -574,7 +573,7 @@ export function MainChecker() {
                       : "border-[var(--line)] bg-[var(--bg)] text-[var(--fg)] hover:bg-[var(--chip)]"
                   }`}
                 >
-                  기혼 (혼인)
+                  기혼
                 </button>
               </div>
             </div>
@@ -582,7 +581,7 @@ export function MainChecker() {
             {isMarried && (
               <div className="space-y-1.5">
                 <label className="text-[14px] font-medium text-[var(--body-text)]">
-                  혼인신고일 (만 30세 이전 혼인 시 무주택 기산점)
+                  혼인신고일
                 </label>
                 <input
                   type="text"
@@ -599,7 +598,7 @@ export function MainChecker() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
               <label className="text-[14px] font-medium text-[var(--body-text)]">
-                본인 주택 소유 여부
+                집이 있나요?
               </label>
               <div className="grid grid-cols-2 gap-2">
                 <button type="button" onClick={() => setHasOwnHouse(false)} className={toggleClass(!hasOwnHouse)}>
@@ -614,7 +613,7 @@ export function MainChecker() {
             {isMarried && (
               <div className="space-y-1.5">
                 <label className="text-[14px] font-medium text-[var(--body-text)]">
-                  배우자 주택 소유 여부
+                  배우자에게 집이 있나요?
                 </label>
                 <div className="grid grid-cols-2 gap-2">
                   <button type="button" onClick={() => setSpouseHasHouse(false)} className={toggleClass(!spouseHasHouse)}>
@@ -632,13 +631,13 @@ export function MainChecker() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
               <label className="text-[14px] font-medium text-[var(--body-text)]">
-                본인 청약통장 가입일
+                청약통장 가입일
               </label>
               <input
                 type="text"
                 value={bankbookJoinDate}
                 onChange={(e) => setBankbookJoinDate(e.target.value)}
-                placeholder="통장 가입일 예: 2014-03-05"
+                placeholder="통장 가입일 예: 2014-03-01"
                 className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--line)] bg-[var(--bg)] text-[15px] text-[var(--fg)] focus:outline-none focus:ring-2 focus:ring-[#0050d9]"
               />
             </div>
@@ -646,7 +645,7 @@ export function MainChecker() {
             {isMarried && (
               <div className="space-y-1.5">
                 <label className="text-[14px] font-medium text-[var(--body-text)]">
-                  배우자 청약통장 가입일 (최대 3점 가산)
+                  배우자 청약통장 가입일
                 </label>
                 <input
                   type="text"
@@ -667,10 +666,10 @@ export function MainChecker() {
               </label>
               <div className="grid grid-cols-2 gap-2">
                 <button type="button" onClick={() => setHasParent(true)} className={toggleClass(hasParent)}>
-                  같은 등본
+                  네
                 </button>
                 <button type="button" onClick={() => setHasParent(false)} className={toggleClass(!hasParent)}>
-                  아님
+                  아니요
                 </button>
               </div>
             </div>
@@ -679,14 +678,14 @@ export function MainChecker() {
               <div className="space-y-4">
                 <div className="space-y-1.5">
                   <label className="text-[14px] font-medium text-[var(--body-text)]">
-                    부모님과 같은 등본에 계속 올라 있는 기간 (년)
+                    같은 등본에 함께 오른 기간
                   </label>
                   <input
                     type="text"
                     inputMode="numeric"
                     value={parentResidenceYears}
                     onChange={(e) => setParentResidenceYears(e.target.value)}
-                    placeholder="같은 등본 기간(년) 예: 5"
+                    placeholder="기간(년) 예: 5"
                     className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--line)] bg-[var(--bg)] text-[15px] text-[var(--fg)] focus:outline-none focus:ring-2 focus:ring-[#0050d9]"
                   />
                 </div>
@@ -717,24 +716,24 @@ export function MainChecker() {
                       </div>
                       <div className="grid grid-cols-2 gap-2">
                         <button type="button" onClick={() => update({ abroadOver90Days: false })} className={toggleClass(!it.abroadOver90Days)}>
-                          국내 거주
+                          국내에 있어요
                         </button>
                         <button type="button" onClick={() => update({ abroadOver90Days: true })} className={toggleClass(it.abroadOver90Days)}>
-                          최근 3년 내 해외 90일 초과
+                          3년 안에 해외 90일 넘게
                         </button>
                       </div>
                     </div>
                   );
                 })}
                 <p className="text-[13px] text-[var(--muted)]">
-                  만 60세 이상 부모님 집은 내 무주택 판단에서는 없는 것으로 보지만, 부양가족 판단에서는 부모님 두 분 모두 제외됩니다.
+                  60세 이상 부모님 집은 무주택 판단에선 빼지만, 부양가족에선 부모님 두 분 다 빠져요.
                 </p>
               </div>
             )}
 
             <div className="space-y-1.5">
               <label className="text-[14px] font-medium text-[var(--body-text)]">
-                같은 등본에 오른 미혼 자녀 수
+                같은 등본의 미혼 자녀 수
               </label>
               <input
                 type="text"
@@ -745,7 +744,7 @@ export function MainChecker() {
                 className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--line)] bg-[var(--bg)] text-[15px] text-[var(--fg)] focus:outline-none focus:ring-2 focus:ring-[#0050d9]"
               />
               <p className="text-[13px] text-[var(--muted)]">
-                만 30세 이상 자녀는 1년 이상 같은 등본과 해외 체류 요건이 따로 있어 확인 필요로 다룹니다.
+                만 30세 이상 자녀는 요건이 달라 따로 확인해야 해요.
               </p>
             </div>
           </div>
@@ -757,7 +756,7 @@ export function MainChecker() {
               onClick={() => setCurrentStep(1)}
               className="px-5 py-3 rounded-xl border border-[var(--line)] text-[15px] font-medium text-[var(--body-text)] hover:bg-[var(--chip)] transition-colors"
             >
-              이전 단계
+              이전
             </button>
             <button
               type="button"
@@ -765,7 +764,7 @@ export function MainChecker() {
               disabled={loading}
               className="px-8 py-3.5 rounded-xl bg-[#0050d9] hover:bg-[#003fb0] text-white text-[16px] font-bold transition-colors flex items-center gap-2 shadow-xs"
             >
-              <span>{loading ? loadingMsg || "점검 진행 중..." : "점검하기"}</span>
+              <span>{loading ? loadingMsg || "점검하고 있어요" : "점검하기"}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
@@ -780,11 +779,10 @@ export function MainChecker() {
             <section className="bg-[var(--surface)] border border-amber-300 dark:border-amber-700 rounded-2xl p-6 sm:p-8 shadow-xs space-y-4">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-600 flex items-center justify-center shrink-0">
-                  <AlertTriangle className="w-6 h-6 text-[#a35a00]" />
                 </div>
                 <div>
                   <h2 className="text-xl font-bold text-[var(--fg)]">
-                    공공임대 공고 안내
+                    공공임대 공고예요
                   </h2>
                   <p className="text-[14px] text-[var(--muted)]">
                     {announcementName}
@@ -794,7 +792,7 @@ export function MainChecker() {
 
               <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-[15px] text-amber-900 dark:text-amber-200 leading-relaxed font-medium">
                 {reportData.publicRentalMessage ||
-                  "이 공고는 공공임대(국민임대 등)라 일반공급 가점제 점검 범위 밖입니다. 소득·자산 기준과 순위는 공고문과 마이홈에서 확인하세요."}
+                  "공공임대 공고는 가점제로 뽑지 않아 점검할 수 없어요. 소득·자산 기준과 순위는 공고문과 마이홈에서 확인해요."}
               </div>
 
               <div className="pt-2 flex justify-start">
@@ -804,7 +802,7 @@ export function MainChecker() {
                   className="px-5 py-2.5 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-[14px] font-bold text-[var(--fg)] flex items-center gap-2 hover:bg-[var(--chip)] transition-colors"
                 >
                   <RotateCcw className="w-4 h-4" />
-                  <span>처음부터 다시 점검</span>
+                  <span>처음부터 다시 하기</span>
                 </button>
               </div>
             </section>
@@ -816,35 +814,35 @@ export function MainChecker() {
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-6 border-b border-[var(--line)] gap-4">
                   <div>
                     <span className="text-[13px] font-bold text-[#0050d9] tracking-wider uppercase">
-                      가점 계산 및 부적격 판정 결과
+                      내 청약 가점
                     </span>
                     <div className="flex items-baseline gap-2 mt-1">
                       <span className="text-4xl sm:text-5xl font-black text-[var(--fg)] tracking-tight">
                         {reportData.result?.scores?.totalScore}
                       </span>
                       <span className="text-lg font-bold text-[var(--muted)]">
-                        / 84점 만점
+                        / 84점
                       </span>
                     </div>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="inline-flex items-center px-3 py-1.5 rounded-full bg-[#e8f2ff] text-[#0050d9] text-[13px] font-bold">
-                      {reportData.result?.isHomeless ? "무주택 인정" : "유주택 판정"}
+                      {reportData.result?.isHomeless ? "무주택 인정" : "무주택 아님"}
                     </span>
                   </div>
                 </div>
 
                 {/* 법적 근거 면책 문구 필수 노출 */}
                 <p className="text-[13px] text-[var(--muted)] italic">
-                  최종 자격은 사업주체와 청약홈이 판단합니다.
+                  최종 자격은 사업주체와 청약홈이 판단해요.
                 </p>
 
                 {/* 점수 바로 아래: 지금 신청 대상 공고 요약 (전체 목록은 아래 섹션) */}
                 {recommendations.length > 0 && (
                   <div className="p-4 rounded-xl border border-[var(--accent-line)] bg-[var(--accent-soft)] space-y-2">
                     <p className="text-[15px] font-bold text-[var(--fg)]">
-                      지금 청약할 수 있는 민영 분양 공고 {recommendations.length}건
+                      지금 넣을 수 있는 청약 {recommendations.length}건
                     </p>
                     <ul className="space-y-1 text-[14px] text-[var(--body-text)] list-none pl-0">
                       {recommendations.slice(0, 3).map((it) => (
@@ -855,7 +853,7 @@ export function MainChecker() {
                       ))}
                     </ul>
                     <a href="#recommend" className="inline-block text-[14px] font-semibold text-[#0050d9] underline">
-                      공고 {recommendations.length}건 전체 보기
+                      전체 보기
                     </a>
                   </div>
                 )}
@@ -891,7 +889,7 @@ export function MainChecker() {
                     {/* 부적격 시 불이익 기간 카드 */}
                     <div className="p-3.5 rounded-xl bg-[var(--bg)] border border-[var(--line)] flex items-center justify-between text-[14px]">
                       <span className="font-medium text-[var(--body-text)]">
-                        부적격 당첨 시 청약 신청 제한 기간
+                        잘못 신청해 당첨되면
                       </span>
                       <span className="font-bold text-[#a35a00]">
                         {reportData.result?.penaltyDescription}
@@ -903,7 +901,7 @@ export function MainChecker() {
                 {/* 항목별 점수 및 근거 조문 칩 행 */}
                 <div className="space-y-3 pt-2">
                   <h3 className="text-[16px] font-bold text-[var(--fg)]">
-                    가점 산정 상세 내역 및 근거 조문
+                    항목별 점수와 근거
                   </h3>
 
                   <div className="divide-y divide-[var(--line)] border border-[var(--line)] rounded-xl overflow-hidden">
@@ -912,14 +910,14 @@ export function MainChecker() {
                       <div className="space-y-1">
                         <div className="flex items-center gap-2">
                           <span className="font-bold text-[15px] text-[var(--fg)]">
-                            1. 무주택기간
+                            무주택기간
                           </span>
                           <span className="text-[13px] px-2 py-0.5 rounded-md bg-[#e8f2ff] text-[#0050d9] font-medium">
                             {reportData.result?.scores?.homelessRegulation || "별표 1 제1호 가목 3)"}
                           </span>
                         </div>
                         <p className="text-[13px] text-[var(--muted)]">
-                          인정 기간: {reportData.result?.homelessPeriodText}
+                          {reportData.result?.homelessPeriodText}
                         </p>
                       </div>
                       <span className="text-[16px] font-bold text-[var(--fg)]">
@@ -932,15 +930,15 @@ export function MainChecker() {
                       <div className="space-y-1">
                         <div className="flex items-center gap-2">
                           <span className="font-bold text-[15px] text-[var(--fg)]">
-                            2. 부양가족수
+                            부양가족
                           </span>
                           <span className="text-[13px] px-2 py-0.5 rounded-md bg-[#e8f2ff] text-[#0050d9] font-medium">
                             {reportData.result?.scores?.dependentsRegulation || "별표 1 제1호 라목"}
                           </span>
                         </div>
                         <p className="text-[13px] text-[var(--muted)]">
-                          인정 인원: {reportData.result?.recognizedDependentsCount}명
-                          {reportData.result?.excludedDependentsCount > 0 && ` (제외 ${reportData.result?.excludedDependentsCount}명)`}
+                          {reportData.result?.recognizedDependentsCount}명 인정
+                          {reportData.result?.excludedDependentsCount > 0 && ` · ${reportData.result?.excludedDependentsCount}명 제외`}
                         </p>
                       </div>
                       <span className="text-[16px] font-bold text-[var(--fg)]">
@@ -953,15 +951,15 @@ export function MainChecker() {
                       <div className="space-y-1">
                         <div className="flex items-center gap-2">
                           <span className="font-bold text-[15px] text-[var(--fg)]">
-                            3. 입주자저축 가입기간
+                            청약통장 가입기간
                           </span>
                           <span className="text-[13px] px-2 py-0.5 rounded-md bg-[#e8f2ff] text-[#0050d9] font-medium">
                             {reportData.result?.scores?.bankbookRegulation || "별표 1 제1호 다목"}
                           </span>
                         </div>
                         <p className="text-[13px] text-[var(--muted)]">
-                          가입 기간: {reportData.result?.scores?.bankbookPeriodText} (본인 {reportData.result?.scores?.bankbookMainScore}점
-                          {reportData.result?.scores?.bankbookSpouseScore > 0 && ` + 배우자 ${reportData.result?.scores?.bankbookSpouseScore}점`})
+                          {reportData.result?.scores?.bankbookPeriodText}
+                          {reportData.result?.scores?.bankbookSpouseScore > 0 && ` · 배우자 통장 +${reportData.result?.scores?.bankbookSpouseScore}점`}
                         </p>
                       </div>
                       <span className="text-[16px] font-bold text-[var(--fg)]">
@@ -978,7 +976,7 @@ export function MainChecker() {
                     onClick={() => setOpenLawDetail(!openLawDetail)}
                     className="w-full py-2.5 px-4 rounded-xl border border-[var(--line)] bg-[var(--bg)] hover:bg-[var(--chip)] text-[14px] font-medium text-[var(--body-text)] flex items-center justify-between transition-colors"
                   >
-                    <span>관련 법령 조문 전문 확인 (제53조 제6호 & 별표 1 제1호 라목)</span>
+                    <span>조문 원문 보기</span>
                     {openLawDetail ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                   </button>
 
@@ -1011,7 +1009,7 @@ export function MainChecker() {
                     onClick={() => setCurrentStep(2)}
                     className="px-4 py-2 rounded-lg border border-[var(--line)] text-[14px] font-medium text-[var(--body-text)] hover:bg-[var(--chip)]"
                   >
-                    상황 수정하기
+                    내 상황 고치기
                   </button>
                   <button
                     type="button"
@@ -1019,7 +1017,7 @@ export function MainChecker() {
                     className="px-4 py-2 rounded-lg bg-[var(--chip)] hover:bg-[var(--line)] text-[14px] font-bold text-[var(--fg)] flex items-center gap-1.5"
                   >
                     <RotateCcw className="w-4 h-4" />
-                    <span>새로 점검</span>
+                    <span>처음부터 다시 하기</span>
                   </button>
                 </div>
               </section>
@@ -1030,10 +1028,10 @@ export function MainChecker() {
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 pb-4 border-b border-[var(--line)]">
                     <div>
                       <h3 className="text-lg font-bold text-[var(--fg)]">
-                        지금 청약할 수 있는 민영 분양 공고
+                        지금 넣을 수 있는 청약
                       </h3>
                       <p className="text-[13px] text-[var(--muted)]">
-                        접수 중이거나 접수 예정인 민영 분양주택 가운데, 내 통장 가입기간으로 일반공급 가점제에 신청할 수 있는 공고입니다. 예치금과 지역별 세대주 요건은 공고문에서 확인하세요.
+                        곧 접수하는 민영 분양 공고 중 내 통장 기간으로 가점제에 넣을 수 있는 곳이에요. 예치금과 세대주 요건은 공고문에서 확인해요.
                       </p>
                     </div>
                     <span className="text-[13px] font-medium text-[#0050d9] bg-[#e8f2ff] px-2.5 py-1 rounded-md shrink-0">
@@ -1095,18 +1093,15 @@ export function MainChecker() {
                               <span className="text-[12px] px-2 py-0.5 rounded-md bg-[var(--chip)] text-[var(--body-text)] font-medium">
                                 {notice.regionName} ({notice.regionCategory})
                               </span>
-                              <span className="text-[12px] px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300 font-medium">
-                                {notice.houseType} {notice.rentType}
-                              </span>
                             </div>
                             <p className="text-[13px] text-[var(--body-text)]">
-                              접수 기간: <strong className="text-[var(--fg)]">{notice.rceptPeriod}</strong> | 당첨자 발표: <strong className="text-[var(--fg)]">{notice.przwnerPresnatnDe}</strong>
+                              접수 <strong className="text-[var(--fg)]">{notice.rceptPeriod}</strong> · 발표 <strong className="text-[var(--fg)]">{notice.przwnerPresnatnDe}</strong>
                             </p>
                           </div>
 
                           <div className="text-left sm:text-right shrink-0">
                             <span className="text-[13px] font-bold text-[#0a7d4c] bg-emerald-50 dark:bg-emerald-950 px-2.5 py-1 rounded-md">
-                              통장 가입기간 기준 신청 대상
+                              통장 기간 충족
                             </span>
                           </div>
                         </div>
@@ -1114,19 +1109,18 @@ export function MainChecker() {
                         {/* 부적격 불이익 및 안내 */}
                         <div className="pt-2 border-t border-[var(--line)] flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-[13px]">
                           <div>
-                            <span className="text-[var(--muted)]">부적격 시 청약 제한: </span>
+                            <span className="text-[var(--muted)]">부적격 당첨 시 </span>
                             <span className="font-semibold text-[#a35a00]">{notice.penaltyDescription}</span>
                           </div>
                           <div className="text-[12px] text-[var(--muted)]">
-                            모집공고일: {notice.rcritPblancDe}
+                            공고일 {notice.rcritPblancDe}
                           </div>
                         </div>
 
                         {/* 청약홈 상세 링크 (새 탭 금지 규칙 준수: 텍스트 및 기본 링크) */}
                         <div className="pt-1 text-[13px] text-[var(--muted)] break-all">
-                          공고 상세 확인:{" "}
                           <a href={notice.detailUrl} className="underline text-[#0050d9] hover:text-[#003fb0]">
-                            {notice.detailUrl}
+                            청약홈에서 공고 보기
                           </a>
                         </div>
                       </div>

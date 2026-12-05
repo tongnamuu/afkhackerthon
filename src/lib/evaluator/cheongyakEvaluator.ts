@@ -22,6 +22,13 @@ export type AnnouncementRegion = "METROPOLITAN" | "NON_METROPOLITAN" | "NON_METR
 // 2027-11-25 시행 개정 규칙은 아직 반영하지 않았다 (기획안 ver3 위험 항목)
 const NEXT_AMENDMENT_DATE = "2027-11-25";
 
+const RELATION_LABEL: Record<ParentInput["relation"], string> = {
+    FATHER: "아버지",
+    MOTHER: "어머니",
+    SPOUSE_FATHER: "배우자 아버지",
+    SPOUSE_MOTHER: "배우자 어머니",
+};
+
 export interface EvaluationInput {
     announcementDate: string; // "YYYY-MM-DD"
     region?: AnnouncementRegion; // 기본값 METROPOLITAN
@@ -120,6 +127,13 @@ export class CheongyakEvaluator {
             ...bankbookInfo.traps,
         ];
 
+        // 부모님을 잘못 넣었을 때의 점수를 실제 합계로 보여 준다 (예시 사례: 33점 -> 43점)
+        const exclusion = traps.find((t) => t.trapId === "PARENT_HOME_DEPENDENT_EXCLUSION");
+        if (exclusion && input.parents) {
+            const wrongTotal = scores.totalScore + input.parents.length * 5;
+            exclusion.description += ` 부모님 ${input.parents.length}명을 넣으면 ${wrongTotal}점이 되고, 이 점수로 당첨되면 취소돼요.`;
+        }
+
         // 6) 법령 근거 조문 매핑
         const citations = this.collectCitations(traps);
 
@@ -150,8 +164,8 @@ export class CheongyakEvaluator {
             alerts.push({
                 trapId: "OWN_HOUSE_CHECK_NEEDED",
                 level: "WARNING",
-                title: "확인 필요: 주택을 소유하면 가점제 제외, 추첨제 대상",
-                description: "본인 또는 배우자가 주택을 소유하면 일반공급 가점제로 신청할 수 없고 추첨제 대상입니다. 소형·저가 주택 등 제53조의 다른 무주택 예외에 해당하는지는 이 점검기가 판단하지 않으니 청약홈에서 확인하세요.",
+                title: "확인 필요: 집이 있으면 추첨제로 신청해요",
+                description: "본인이나 배우자에게 집이 있으면 가점제 대신 추첨제로 신청해요. 소형·저가 주택 같은 다른 예외는 청약홈에서 확인해요.",
                 statutoryBasis: "별표 1 비고 1, 제53조",
             });
         }
@@ -159,8 +173,8 @@ export class CheongyakEvaluator {
             alerts.push({
                 trapId: "AMENDMENT_NOT_APPLIED",
                 level: "WARNING",
-                title: "확인 필요: 2027-11-25 시행 개정 규칙 미반영",
-                description: `공고일(${input.announcementDate})이 2027-11-25 이후입니다. 이 점검기는 2026-11-24 시행 규칙만 담고 있어 결과가 달라질 수 있습니다.`,
+                title: "확인 필요: 2027-11-25부터 바뀌는 규칙은 아직 반영하지 않았어요",
+                description: `공고일이 ${input.announcementDate}라 결과가 달라질 수 있어요. 2026-11-24 시행 규칙으로 계산했어요.`,
                 statutoryBasis: "주택공급에 관한 규칙 (2026-11-24 시행)",
             });
         }
@@ -191,8 +205,8 @@ export class CheongyakEvaluator {
                         traps.push({
                             trapId: "UNDER_60_PARENT_HAS_HOUSE",
                             level: "DANGER",
-                            title: "만 60세 미만 부모 주택 소유로 인한 무주택 탈락",
-                            description: "함께 거주하는 부모님이 만 60세 미만이고 주택을 소유한 경우, 제53조 제6호 예외를 적용받지 못하여 유주택자로 분류됩니다.",
+                            title: "60세 미만 부모님 집이 있어 무주택이 아니에요",
+                            description: "같은 세대의 부모님이 60세 미만이면 부모님 집도 우리 세대의 집으로 봐요.",
                             statutoryBasis: LEGAL_CLAUSES.PARENT_HOME_HOMELESS_EXCEPTION.clause,
                             disqualificationRiskYears: 1,
                         });
@@ -206,8 +220,8 @@ export class CheongyakEvaluator {
             traps.push({
                 trapId: "PARENT_HOME_HOMELESS_EXCEPTION",
                 level: "INFO",
-                title: "만 60세 이상 부모 소유 주택 무주택 인정",
-                description: "주택공급에 관한 규칙 제53조 제6호에 따라 만 60세 이상 직계존속의 소유 주택은 무주택으로 인정됩니다.",
+                title: "60세 이상 부모님 집은 무주택 판단에서 빼요",
+                description: "그래서 부모님 집이 있어도 나는 무주택으로 인정받아요.",
                 statutoryBasis: LEGAL_CLAUSES.PARENT_HOME_HOMELESS_EXCEPTION.clause,
             });
         }
@@ -220,9 +234,9 @@ export class CheongyakEvaluator {
             if (ageAtAnnouncement < 30) {
                 traps.push({
                     trapId: "HOMESLESS_CALC_START",
-                    level: "WARNING",
-                    title: "만 30세 미만 미혼자의 무주택기간 0점",
-                    description: "만 30세 미만 미혼자는 독립하여 자취한 기간과 관계없이 무주택기간 점수가 0점(별표 1 제1호 가목 3호)입니다.",
+                    level: "INFO",
+                    title: "만 30세 전이라 무주택기간은 0점이에요",
+                    description: "미혼이면 만 30세가 된 날부터 무주택기간을 세요.",
                     statutoryBasis: LEGAL_CLAUSES.HOMESLESS_CALC_START.clause,
                 });
                 return { isHomeless: true, homelessYears: 0, homelessPeriodText: "0년 (만 30세 미만 미혼)", isEligibleForHomelessPoints: false, traps };
@@ -251,8 +265,8 @@ export class CheongyakEvaluator {
                     traps.push({
                         trapId: "HOMESLESS_CALC_START",
                         level: "INFO",
-                        title: "만 30세 이전 조기 혼인으로 인한 기산일 특례 적용",
-                        description: `만 30세 미만에 혼인신고하여 혼인신고일(${input.marriageDate})부터 무주택기간이 인정됩니다.`,
+                        title: "만 30세 전에 결혼해 혼인신고일부터 세요",
+                        description: `혼인신고일(${input.marriageDate})부터 무주택기간을 계산해요.`,
                         statutoryBasis: LEGAL_CLAUSES.HOMESLESS_CALC_START.clause,
                     });
                     return { isHomeless: true, homelessYears: Math.max(0, yearsFromMarriage), homelessPeriodText, isEligibleForHomelessPoints: true, traps };
@@ -290,8 +304,8 @@ export class CheongyakEvaluator {
                 traps.push({
                     trapId: "PARENT_DEPENDENT_HEAD_AND_3YEARS",
                     level: "DANGER",
-                    title: "세대원 신분으로 인한 부모님 부양가족 전원 제외",
-                    description: "청약신청자가 입주자모집공고일 현재 세대주가 아니면 부모님을 부양가족에 산입할 수 없습니다.",
+                    title: "세대원이면 부모님을 부양가족에 넣을 수 없어요",
+                    description: "부모님을 부양가족에 넣으려면 공고일에 세대주여야 해요.",
                     statutoryBasis: LEGAL_CLAUSES.PARENT_DEPENDENT_HEAD_AND_3YEARS.clause,
                     disqualificationRiskYears: 1,
                 });
@@ -305,8 +319,8 @@ export class CheongyakEvaluator {
                     traps.push({
                         trapId: "PARENT_HOME_DEPENDENT_EXCLUSION",
                         level: "DANGER",
-                        title: "부모 유주택으로 부양가족 전원 제외 (부모 2명 넣으면 43점 오류 발생)",
-                        description: "직계존속과 그 배우자 중 한 명이라도 주택을 소유한 경우 두 분 모두 부양가족에서 제외됩니다. (제53조 제6호의 60세 이상 무주택 인정은 부양가족 산정 시에는 적용되지 않습니다!) 부모 2명을 부양가족에 넣으면 43점이 되는 오류가 발생하여 부적격 당첨 취소 및 수도권 1년 청약 제한 대상이 됩니다.",
+                        title: "부모님 집이 있어 부양가족에서 두 분 다 빠져요",
+                        description: "무주택 판단과 달리 부양가족은 60세 이상이어도, 부모님 중 한 분이라도 집이 있으면 두 분 다 빠져요.",
                         statutoryBasis: LEGAL_CLAUSES.PARENT_HOME_DEPENDENT_EXCLUSION.clause,
                         disqualificationRiskYears: 1,
                     });
@@ -318,8 +332,8 @@ export class CheongyakEvaluator {
                             traps.push({
                                 trapId: "PARENT_DEPENDENT_3YEARS_LACK",
                                 level: "DANGER",
-                                title: `부모님 등본 등재 3년 미만 불인정 (${parent.relation})`,
-                                description: `공고일 기준 최근 3년 이상 계속하여 동일 등본에 등재되어 거주해야 하나 현재 ${parent.registeredSameAddressYears}년으로 부양가족에서 제외됩니다.`,
+                                title: `${RELATION_LABEL[parent.relation]} 등본 기간이 3년이 안 돼 부양가족에서 빠져요`,
+                                description: `공고일 기준 3년 넘게 같은 등본에 있어야 해요. 지금은 ${parent.registeredSameAddressYears}년이에요.`,
                                 statutoryBasis: LEGAL_CLAUSES.PARENT_DEPENDENT_HEAD_AND_3YEARS.clause,
                                 disqualificationRiskYears: 1,
                             });
@@ -328,8 +342,8 @@ export class CheongyakEvaluator {
                             traps.push({
                                 trapId: "ABROAD_STAY_90DAYS",
                                 level: "DANGER",
-                                title: `부모님 해외 90일 초과 계속 체류로 인한 부양가족 제외 (${parent.relation})`,
-                                description: "최근 3년 이내 계속하여 90일을 초과하여 해외에 체류한 이력이 확인되어 부양가족에서 제외됩니다.",
+                                title: `${RELATION_LABEL[parent.relation]}가 해외에 90일 넘게 있어 부양가족에서 빠져요`,
+                                description: "최근 3년 안에 해외에 90일 넘게 계속 있었다면 부양가족에 넣을 수 없어요.",
                                 statutoryBasis: LEGAL_CLAUSES.ABROAD_STAY_90DAYS.clause,
                                 disqualificationRiskYears: 1,
                             });
@@ -359,8 +373,8 @@ export class CheongyakEvaluator {
                         traps.push({
                             trapId: "ABROAD_STAY_90DAYS",
                             level: "DANGER",
-                            title: "만 30세 이상 자녀 해외 90일 초과 체류로 부양가족 제외",
-                            description: "만 30세 이상 미혼 자녀가 최근 3년 내 90일을 초과하여 해외에 계속 체류하여 제외됩니다.",
+                            title: "30세 이상 자녀가 해외에 90일 넘게 있어 부양가족에서 빠져요",
+                            description: "최근 3년 안에 해외에 90일 넘게 계속 있었다면 부양가족에 넣을 수 없어요.",
                             statutoryBasis: LEGAL_CLAUSES.ABROAD_STAY_90DAYS.clause,
                         });
                         continue;
@@ -396,8 +410,8 @@ export class CheongyakEvaluator {
             traps.push({
                 trapId: "BANKBOOK_SPOUSE_POINTS",
                 level: "INFO",
-                title: "배우자 청약통장 가점 합산 혜택 적용",
-                description: `배우자 통장 가점의 50%를 적용하여 본인 점수(${scoreObj.mainScore}점)에 ${scoreObj.spouseScore}점이 가산되었습니다 (총점 17점 상한 적용).`,
+                title: `배우자 통장으로 ${scoreObj.spouseScore}점 더했어요`,
+                description: "배우자 통장 점수의 절반을 최대 3점까지 더해요. 통장 점수는 17점을 넘지 않아요.",
                 statutoryBasis: LEGAL_CLAUSES.BANKBOOK_SPOUSE_POINTS.clause,
             });
         }
@@ -429,23 +443,23 @@ export class CheongyakEvaluator {
             case "DEPRESSED_AREA":
                 return {
                     months: 3,
-                    description: "위축지역 3개월간 다른 분양주택 입주자 선정 제한 (주택공급에 관한 규칙 제58조 제3항)",
+                    description: "위축지역 3개월 동안 다른 분양주택에 당첨될 수 없어요 (제58조 3항)",
                 };
             case "NON_METRO_OVERHEATED":
                 return {
                     months: 12,
-                    description: "수도권 밖 투기과열지구·청약과열지역 1년간 다른 분양주택 입주자 선정 제한 (제58조 제3항)",
+                    description: "투기과열·청약과열 지역 1년 동안 다른 분양주택에 당첨될 수 없어요 (제58조 3항)",
                 };
             case "NON_METROPOLITAN":
                 return {
                     months: 6,
-                    description: "수도권 밖 6개월간 다른 분양주택 입주자 선정 제한 (제58조 제3항)",
+                    description: "수도권 밖 6개월 동안 다른 분양주택에 당첨될 수 없어요 (제58조 3항)",
                 };
             case "METROPOLITAN":
             default:
                 return {
                     months: 12,
-                    description: "수도권 1년간 다른 분양주택 입주자 선정 제한 (주택공급에 관한 규칙 제58조 제3항)",
+                    description: "수도권 1년 동안 다른 분양주택에 당첨될 수 없어요 (제58조 3항)",
                 };
         }
     }
