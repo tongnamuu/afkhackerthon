@@ -1,36 +1,60 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 나 청약되니?
 
-## Getting Started
+청약을 넣기 전에 가점과 무주택 판단을 검산하는 수고를 줄이고, 잘못된 신청을 막는 제품입니다.
 
-First, run the development server:
+- 배포: https://cheongyak-precheck.vercel.app/
+- 발표자료: [pitch-deck.pptx](pitch-deck.pptx)
+- 대회: 2026 AFK GDG Campus Korea 생산성 해커톤, 생활 행정
+
+## 배경/문제
+
+- 청약 당첨자 88만 934명 중 6만 7,597명(7.7%)이 부적격이었고, 부적격 사유 가운데 가점 오류가 58.4%입니다(뉴시스 보도, 2020년부터 2025년 6월까지. 국토교통부 원 자료는 확인하지 못했습니다).
+- 같은 부모님 집이 무주택 판단에서는 인정되고 부양가족 판단에서는 제외됩니다. 범용 AI에 같은 질문을 3회 했을 때 38점, 43점, 33점이 나왔습니다(정답 33점).
+- 가점 검산에는 조문 네 곳을 대조해야 하고, 틀리면 부적격 당첨입니다.
+
+## 목표
+
+가족 구성, 주택 이력, 통장 가입일을 고르면 무주택 인정 여부, 항목별 가점, 근거 조문, 부적격 위험을 받습니다. 계산은 규칙 엔진이 하고, 신청은 청약홈에서 합니다.
+
+## 큰 흐름
+
+1. 공고 정보: 공고문을 붙여넣거나 PDF로 불러오고, 단지명, 공고일, 공급 지역 구분을 확인합니다.
+2. 내 상황: 가족 구성, 주택 이력, 통장 가입일을 고릅니다.
+3. 점검 결과: 가점, 무주택 인정 여부, 근거 조문, "확인 필요" 안내를 봅니다.
+
+"예시로 체험하기" 버튼 한 번이 1단계와 2단계를 채웁니다.
+
+## 제출용 핵심 플로우 3단계
+
+| 단계 | 하는 일 | 보이는 결과 |
+| --- | --- | --- |
+| 1 | "예시로 체험하기" -> "점검하기" | 33점 / 84점, 무주택 인정, 부양가족 0명 5점, 근거 조문 |
+| 2 | "내 상황 고치기" -> 부모 집 없음 선택 -> 어머니 "3년 안에 해외 90일 넘게" -> "점검하기" | 38점, 부양가족 1명 10점 |
+| 3 | "내 상황 고치기" -> "주택 있음" -> "점검하기" | "확인 필요: 집이 있으면 추첨제로 신청해요" |
+
+2026-12-05 배포본을 헤드리스 브라우저로 따라간 결과이고, 3단계의 24점 표시는 정확성을 확인하지 않았습니다.
+
+## 범위
+
+- 한다: 가점 3항목(무주택 기간, 부양가족, 통장 가입 기간), 주택공급에 관한 규칙 제53조 제6호, 부양가족과 해외 체류 조건, "확인 필요" 안내, 청약 제한 기간, 접수 가능한 민영 공고 목록
+- 하지 않는다: 특별공급, 소득과 자산, 중복 청약, 당첨 확률
+
+## 결과와 기대효과
+
+- 정확도: 측정 사례 3개(정답 무주택 기간 8점, 통장 15점, 부양가족을 포함한 24점)를 제품에 넣어 정답과 비교합니다.
+- 소요 시간: 대회 당일 팀 밖 3명이 손 계산과 제품 사용에 걸린 시간, 틀린 항목을 잽니다.
+- 1인당 임팩트: 연간 점검 횟수 x 1회 절감 시간. 측정값은 당일 기입하며 지금은 비어 있습니다.
+
+## 도달과 한계
+
+- 첫 사용자는 행사장의 팀 밖 참가자입니다. 확산 경로는 약점입니다.
+- 2027-11-25 개정은 "확인 필요" 로 표시하고 계산에는 반영하지 않습니다.
+- 청약홈 계산기와의 대조는 하지 못했습니다.
+
+## 실행
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev   # http://localhost:3000
+npm test      # vitest
 ```
-
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
