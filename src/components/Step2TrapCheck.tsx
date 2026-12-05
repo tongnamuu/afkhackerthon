@@ -70,10 +70,10 @@ export function Step2TrapCheck({
             <h1 className="text-base font-bold text-[#78350F] sm:text-lg">
               2단계. 신청자가 가장 자주 놓치는 결격 변수 확인
             </h1>
-            <p className="text-xs leading-relaxed text-[#92400E] sm:text-sm">
+            <p className="text-xs text-[#92400E] sm:text-sm">
               {isPublicRental
-                ? '국민임대(공공임대)는 민영 일반공급과 달리 60세 부모 주택 예외·소형주택 예외·부부 동시 청약이 모두 배제되며, 소득·총자산·개별 자동차가액과 통장 전환 시점을 엄격히 심사합니다.'
-                : '청약홈이나 일반 AI 챗봇에 물어볼 때 빠져서 부적격으로 이어지는 핵심 조건만 추려서 확인합니다. 추측하지 않고 사실 그대로 판정합니다.'}
+                ? '국민임대 전용 소득·자산·통장 전환·중복 청약 조건을 확인합니다.'
+                : '가점·무주택 판정에서 자주 누락되는 결격 변수만 확인합니다.'}
             </p>
           </div>
         </div>
@@ -115,46 +115,34 @@ export function Step2TrapCheck({
             )}
 
             <ChoiceGroup
-              label="동거 부모님 중 한 분이라도 주택(분양권 포함)을 소유하고 계신가요?"
-              description={
-                isPublicRental
-                  ? '공공임대(국민임대)는 만 60세 이상 부모님 주택 예외(제53조 6호)가 적용되지 않아 1채라도 소유 시 유주택 부적격입니다.'
-                  : '부모님 중 한 분만 소유해도 두 분 모두 부양가족 가점에서는 제외됩니다.'
-              }
+              label="동거 부모님 주택(분양권) 소유 여부"
               value={input.parentsOwnHouse}
               onChange={(v) => onChange({ parentsOwnHouse: v })}
               options={[
-                { value: false, label: '부모님 전원 무주택' },
+                { value: false, label: '전원 무주택' },
                 {
                   value: true,
-                  label: '한 분 이상 주택 소유',
-                  hint: isPublicRental
-                    ? '국민임대에서는 60세 이상이어도 유주택 부적격'
-                    : '60세 무주택 예외와 부양가족 교차 검증',
+                  label: '1명 이상 주택 소유',
+                  hint: isPublicRental ? '국민임대는 60세 이상도 유주택' : '60세 예외·부양가족 교차 검증',
                 },
               ]}
             />
 
             {input.parentsOwnHouse && (
               <ChoiceGroup
-                label="주택을 소유한 부모님(공동명의 시 전원)이 공고일 기준 만 60세 이상인가요?"
-                description={
-                  isPublicRental
-                    ? '국민임대에서는 만 60세 이상이어도 탈락하지만, 결과 화면에서 민영 일반공급과 비교할 때 정확한 대조를 위해 확인합니다.'
-                    : '공동명의 중 한 분이라도 만 60세 미만이면 일반공급 무주택 예외(제53조 6호)가 적용되지 않습니다.'
-                }
+                label="주택 소유 부모님(공동명의 시 전원) 만 60세 이상 여부"
                 value={input.allOwningParentsOver60}
                 onChange={(v) => onChange({ allOwningParentsOver60: v })}
                 options={[
                   {
                     value: true,
                     label: '소유자 전원 만 60세 이상',
-                    hint: isPublicRental ? '국민임대 탈락 · 민영 비교 시 예외' : undefined,
+                    hint: isPublicRental ? '국민임대 탈락 · 민영 비교용' : undefined,
                   },
                   {
                     value: false,
                     label: '만 60세 미만 포함',
-                    hint: '유주택 판정 위험',
+                    hint: '유주택 판정',
                   },
                 ]}
               />
@@ -163,24 +151,23 @@ export function Step2TrapCheck({
             {!isPublicRental && (
               <>
                 <ChoiceGroup
-                  label="공고일 기준 최근 3년 이상 계속 같은 주민등록등본에 등재되어 계신가요?"
+                  label="최근 3년 이상 계속 같은 등본 동거 여부"
                   value={input.parentsCohabited3Years}
                   onChange={(v) => onChange({ parentsCohabited3Years: v })}
                   options={[
                     { value: true, label: '3년 이상 계속 동거' },
-                    { value: false, label: '3년 미만 (또는 중간 분리 이력)' },
+                    { value: false, label: '3년 미만 (중간 분리 포함)' },
                   ]}
                 />
 
                 <ChoiceGroup
-                  label="부모님 중 최근 3년 내 계속 90일을 초과해 해외에 체류하신 분이 있나요?"
-                  description="출입국사실증명 기준 연속 90일 초과 체류자는 부양가족에서 제외됩니다(별표 1 나목 4))."
+                  label="부모님 최근 3년 내 계속 90일 초과 해외 체류"
                   columns={3}
                   value={input.parentsOverseasOver90Days}
                   onChange={(v) => onChange({ parentsOverseasOver90Days: v })}
                   options={[
                     { value: 'none', label: '없음 (90일 이하)' },
-                    { value: 'one', label: '1명 초과 이력 있음' },
+                    { value: 'one', label: '1명 초과' },
                     { value: 'both', label: '2명 모두 초과' },
                   ]}
                 />
@@ -216,8 +203,7 @@ export function Step2TrapCheck({
             </div>
 
             <ChoiceGroup
-              label="가구원 수 (태아 포함 · 소득 기준 판정)"
-              description="1인 가구는 +20%p(90%), 2인 가구는 +10%p(80%) 소득 기준이 완화됩니다."
+              label="가구원 수 (태아 포함)"
               columns={4}
               value={Math.min(4, Math.max(1, input.householdSize))}
               onChange={(v) => onChange({ householdSize: v })}
@@ -286,8 +272,7 @@ export function Step2TrapCheck({
             </div>
 
             <ChoiceGroup
-              label="2023.03.28 이후 출산 자녀 가산 (태아·입양 포함)"
-              description="출산 자녀가 있으면 소득·총자산·자동차 한도가 모두 완화됩니다(1명 +10% · 2명 이상 +20%)."
+              label="2023.03.28 이후 출산 자녀 가산"
               columns={3}
               value={input.birthBonusChildrenCount}
               onChange={(v) => onChange({ birthBonusChildrenCount: v })}
@@ -300,24 +285,22 @@ export function Step2TrapCheck({
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <ChoiceGroup
-                label="공고일 당일·이후 청약통장 전환 여부 (p.2)"
-                description="종전 청약저축·예·부금을 공고일 포함 이후 종합저축으로 전환 시 순위확인서 발급 불가로 탈락합니다."
+                label="공고일 당일·이후 통장 전환 여부 (p.2)"
                 value={input.convertedAccountAfterNotice}
                 onChange={(v) => onChange({ convertedAccountAfterNotice: v })}
                 options={[
-                  { value: false, label: '전환 없음 (또는 공고일 전 전환)' },
+                  { value: false, label: '전환 없음 (공고일 전 포함)' },
                   { value: true, label: '공고일 당일·이후 전환', hint: '순위확인서 불가 탈락' },
                 ]}
               />
 
               <ChoiceGroup
-                label="동일유형(국민임대) 예비입주자 기존 선정 여부 (p.1)"
-                description="기존 국민임대 예비입주자 대기 중 새로 선정되면 종전 예비지위가 자동 탈락합니다."
+                label="동일유형 예비입주자 기존 선정 여부 (p.1)"
                 value={input.existingSameTypeWaitlist}
                 onChange={(v) => onChange({ existingSameTypeWaitlist: v })}
                 options={[
-                  { value: false, label: '기존 예비입주자 없음' },
-                  { value: true, label: '기존 선정 이력 있음', hint: '종전 지위 자동 탈락' },
+                  { value: false, label: '없음' },
+                  { value: true, label: '기존 선정 있음', hint: '종전 지위 자동 탈락' },
                 ]}
               />
             </div>
@@ -494,8 +477,7 @@ export function Step2TrapCheck({
         {!isPublicRental && (
           <>
             <ChoiceGroup
-              label="같은 등본에 만 30세 이상 미혼 자녀가 함께 등재되어 있나요?"
-              description="만 30세 이상 미혼 자녀는 최근 1년 이상 계속 동거 및 90일 초과 해외 체류 없음 요건을 충족해야 부양가족으로 인정됩니다."
+              label="만 30세 이상 미혼 자녀 동일 등본 등재 여부"
               value={input.unmarriedChildrenOver30}
               onChange={(v) => onChange({ unmarriedChildrenOver30: v })}
               options={[
@@ -506,12 +488,12 @@ export function Step2TrapCheck({
 
             {input.unmarriedChildrenOver30 > 0 && (
               <ChoiceGroup
-                label="만 30세 이상 미혼 자녀가 최근 1년 이상 계속 동거 중이며, 최근 1년 내 90일 초과 해외 체류 이력이 없나요?"
+                label="만 30세 이상 자녀: 최근 1년 계속 동거 · 해외 90일 초과 없음"
                 value={input.childrenOver30Eligible}
                 onChange={(v) => onChange({ childrenOver30Eligible: v })}
                 options={[
-                  { value: true, label: '네 (1년 계속 동거 · 해외 90일 초과 없음)' },
-                  { value: false, label: '아니오 (1년 미만 또는 해외 90일 초과)' },
+                  { value: true, label: '네 (요건 충족)' },
+                  { value: false, label: '아니오 (부양가족 제외)' },
                 ]}
               />
             )}
@@ -528,31 +510,26 @@ export function Step2TrapCheck({
             </span>
             <h2 className="mt-1 text-sm font-bold text-[#191F28]">
               {isPublicRental
-                ? '국민임대 동일 단지 세대원·배우자 중복 청약 여부'
-                : '동일 당첨자 발표일 단지 세대원 중복 청약 여부'}
+                ? '세대원·배우자 중복 청약 여부'
+                : '동일 발표일 단지 세대원 중복 청약 여부'}
             </h2>
           </div>
 
           <ChoiceGroup
             label={
               isPublicRental
-                ? '같은 세대원 또는 배우자(세대분리 포함)가 본 국민임대 단지에 함께 청약할 예정인가요?'
-                : '같은 세대원 중 당첨자 발표일이 같은 단지에 함께 청약할 예정인 분이 있나요?'
-            }
-            description={
-              isPublicRental
-                ? '민영 일반공급과 달리 국민임대에서는 법적 부부(세대분리 포함) 동시 청약도 1세대 1주택 원칙 위반으로 전부 무효·부적격 처리됩니다.'
-                : '법적 부부 동시 청약은 허용(선접수 1건 유효)되지만, 부모·성년 자녀 등 다른 세대원과 함께 청약하면 모두 부적격 처리됩니다.'
+                ? '같은 세대원 또는 배우자(세대분리 포함) 동시 청약 예정 여부'
+                : '같은 세대원 동시 청약 예정 여부'
             }
             columns={3}
             value={input.duplicateApply}
             onChange={(v) => onChange({ duplicateApply: v })}
             options={[
-              { value: 'none', label: '본인만 단독 청약' },
+              { value: 'none', label: '본인 단독 청약' },
               {
                 value: 'spouse',
                 label: '배우자와 부부 동시 청약',
-                hint: isPublicRental ? '국민임대 전부 무효·부적격' : '선접수 1건 유효',
+                hint: isPublicRental ? '국민임대 전부 무효' : '선접수 1건 유효',
               },
               {
                 value: 'other-member',

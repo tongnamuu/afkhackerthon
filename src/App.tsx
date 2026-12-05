@@ -239,16 +239,10 @@ export function App() {
           />
         )}
 
-        <footer className="mt-10 border-t border-[#E5E8EB] pt-5 text-xs leading-relaxed text-[#8B95A1]">
+        <footer className="mt-8 border-t border-[#E5E8EB] pt-4 text-[11px] leading-relaxed text-[#8B95A1]">
           <p>
-            근거 법령: 「주택공급에 관한 규칙」(2026.11.24 시행) 제12조, 제53조(제1·2·6·9호),
-            제55조, 제58조 제3항, [별표 1] 및 「공공주택 특별법 시행규칙」·LH 국민임대주택
-            입주자모집공고 기준.
-          </p>
-          <p className="mt-1">
-            본 도구는 신청 전 부적격 오류와 가점·소득·자산 판정 실수를 사전에 점검하기 위한
-            100% 브라우저 내 실행 규칙 엔진이며, 최종 청약 접수와 서류 제출은 한국부동산원
-            청약Home·LH청약플러스와 해당 입주자모집공고문을 기준으로 진행해야 합니다.
+            근거: 「주택공급에 관한 규칙」(2026.11.24) · 「공공주택 특별법 시행규칙」 · LH 공고 기준
+            | 사전 점검 도구이며 최종 신청은 청약Home·LH청약플러스 공고문을 따릅니다.
           </p>
         </footer>
       </main>

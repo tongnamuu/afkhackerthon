@@ -324,20 +324,12 @@ export function Step1Input({
     <div className="space-y-5">
       {/* Hero + Quick-Start Presets */}
       <section className="rounded-2xl border border-[#DCE6F9] bg-gradient-to-br from-[#FFFFFF] via-[#F7FAFF] to-[#EEF4FF] p-5 shadow-xs sm:p-6">
-        <div className="space-y-2">
-          <p className="inline-flex items-center gap-1.5 text-xs font-bold tracking-tight text-[#1B56E8]">
-            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-            청약홈 가점 계산기가 잡아주지 못하는 부적격 함정 사전 검증
-          </p>
+        <div className="space-y-1.5">
           <h1 className="text-xl font-bold tracking-tight text-[#191F28] sm:text-2xl">
-            청약 신청 전, 가점·무주택·공공임대 오류를 1분 만에 걸러냅니다
+            청약 신청 전, 부적격·가점 오류를 1분 만에 점검하세요
           </h1>
-          <p className="text-sm leading-relaxed text-[#4E5968]">
-            LLM 추측이 아닌{' '}
-            <strong className="font-semibold text-[#191F28]">
-              주택공급에 관한 규칙(제53조·별표 1) · LH 국민임대 공고 기준
-            </strong>{' '}
-            규칙 엔진이 공고일 기준으로 항목별 인정 여부와 근거 조문을 판정합니다.
+          <p className="text-xs leading-relaxed text-[#4E5968] sm:text-sm">
+            주택공급규칙·LH 국민임대 기준 규칙 엔진으로 항목별 인정 여부와 근거 조문을 판정합니다.
           </p>
         </div>
 
@@ -353,7 +345,7 @@ export function Step1Input({
                 함정 사례 예시로 체험하기 (62세 유주택 부모님과 동거)
               </span>
               <span className="block text-xs text-[#D6E4FF]">
-                {PRESET_SCENARIOS[0].shortDesc}
+                60세 부모 무주택 예외 × 부양가족 2명 제외 (+10점 과다 기재 함정)
               </span>
             </span>
             <ArrowRight className="h-5 w-5 shrink-0" aria-hidden="true" />
@@ -387,17 +379,14 @@ export function Step1Input({
         {activePreset && (
           <div
             role="status"
-            className="mt-3.5 flex items-start gap-2 rounded-xl border border-[#B7D4FF] bg-white px-3.5 py-2.5 text-xs text-[#191F28]"
+            className="mt-3 flex items-start gap-2 rounded-xl border border-[#B7D4FF] bg-white px-3.5 py-2.5 text-xs text-[#191F28]"
           >
             <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#1B56E8]" aria-hidden="true" />
             <div>
               <p className="font-semibold text-[#0F3CC9]">
                 예시 불러오기 완료: {activePreset.title}
               </p>
-              <p className="mt-0.5 text-[#4E5968]">
-                핵심 검증 포인트: {activePreset.trapHighlight}. 아래 입력 값을 확인하고{' '}
-                <strong className="font-semibold text-[#191F28]">다음 단계</strong>로 이동하세요.
-              </p>
+              <p className="mt-0.5 text-[#4E5968]">{activePreset.trapHighlight}</p>
             </div>
           </div>
         )}
@@ -416,14 +405,12 @@ export function Step1Input({
           </div>
           <span className="inline-flex items-center gap-1 rounded-full border border-[#D1FAE5] bg-[#ECFDF5] px-2.5 py-0.5 text-[11px] font-semibold text-[#047857]">
             <ShieldCheck className="h-3 w-3" aria-hidden="true" />
-            브라우저 내 PDF 추출 · 키 없이 즉시 동작
+            브라우저 내 추출
           </span>
         </div>
 
-        <p className="mt-2 text-xs leading-relaxed text-[#4E5968]">
-          LH 국민임대·민영 입주자모집공고 PDF를 업로드하거나 아래 실제 LH 공고 샘플 버튼 한 번으로
-          공고일·주택관리번호·소득/총자산/자동차 한도·일정·핵심 부적격 함정을 자동 추출해 폼에
-          세팅합니다.
+        <p className="mt-1.5 text-xs text-[#4E5968]">
+          공고 PDF에서 공고일·주택관리번호·소득/자산 한도·일정·주의사항을 자동 추출합니다.
         </p>
 
         {/* Dual Path: One-Click Real Sample PDF + Real Local PDF File Upload */}
@@ -439,7 +426,7 @@ export function Step1Input({
                 실제 LH 국민임대 공고 PDF(하남풍산3단지) 분석 체험하기
               </span>
               <span className="block text-[11px] text-[#CFE0FF]">
-                실제 PDF 실시간 파싱 + 국민임대 3중 함정 즉시 세팅
+                실제 PDF 추출 + 3중 함정 즉시 세팅
               </span>
             </span>
             <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -464,10 +451,10 @@ export function Step1Input({
             >
               <span className="space-y-0.5">
                 <span className="block text-xs font-bold leading-snug text-[#0F3CC9] sm:text-[13px]">
-                  PDF 파일 선택 (최대 100페이지 · 브라우저 내 처리)
+                  PDF 파일 선택
                 </span>
                 <span className="block text-[11px] text-[#4E5968]">
-                  내 PC의 LH·SH·청약홈 공고문 .pdf 직접 분석
+                  LH·SH·청약홈 공고 .pdf 직접 분석
                 </span>
               </span>
               <FileUp className="h-4 w-4 shrink-0 text-[#1B56E8]" aria-hidden="true" />
@@ -668,7 +655,7 @@ export function Step1Input({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 text-xs text-[#6B7684]">
               <FileText className="h-3.5 w-3.5 text-[#8B95A1]" aria-hidden="true" />
-              <span>PDF가 없거나 일부만 복사한 경우: 공고문 텍스트 직접 붙여넣기</span>
+              <span>공고문 텍스트 직접 붙여넣기</span>
             </div>
             <button
               type="button"
@@ -716,14 +703,9 @@ export function Step1Input({
       </section>
 
       {/* Main Step 1 Form Card */}
-      <section className="space-y-6 rounded-2xl border border-[#E5E8EB] bg-white p-5 shadow-xs sm:p-6">
+      <section className="space-y-5 rounded-2xl border border-[#E5E8EB] bg-white p-5 shadow-xs sm:p-6">
         <div className="border-b border-[#F2F4F6] pb-3">
-          <h2 className="text-base font-bold text-[#191F28]">1단계. 공고 기준일 및 기본 정보</h2>
-          <p className="mt-0.5 text-xs text-[#6B7684]">
-            만 나이·무주택기간·통장 가입기간·자격 기준은 모두{' '}
-            <strong className="text-[#333D4B]">입주자모집공고일</strong>을 기준으로 정확히
-            계산됩니다.
-          </p>
+          <h2 className="text-base font-bold text-[#191F28]">1단계. 공고 기준일 · 기본 정보</h2>
         </div>
 
         {/* 공고 정보 */}
@@ -733,7 +715,7 @@ export function Step1Input({
             label="입주자모집공고일"
             value={input.announcementDate}
             onChange={(v) => onChange({ announcementDate: v })}
-            placeholder="공고일 예: 2026-12-05 (숫자 8자리 가능)"
+            placeholder="예: 2026-12-05 (8자리 숫자 가능)"
             helperBadge={announcementBadge}
           />
 
@@ -742,7 +724,7 @@ export function Step1Input({
             label="신청자 생년월일"
             value={input.birthDate}
             onChange={(v) => onChange({ birthDate: v })}
-            placeholder="생년월일 예: 1994-05-10 (숫자 8자리 가능)"
+            placeholder="예: 1994-05-10 (8자리 숫자 가능)"
             helperBadge={birthBadge}
             helperBadgeTone={birthAfterNotice ? 'amber' : 'blue'}
           />
@@ -756,18 +738,18 @@ export function Step1Input({
           options={[
             {
               value: 'private-general',
-              label: '민영주택 일반공급 (가점제)',
-              hint: '60세 부모 예외 · 배우자 통장 합산',
+              label: '민영 일반공급 (가점제)',
+              hint: '60세 예외 · 배우자 합산',
             },
             {
               value: 'elderly-parent-special',
-              label: '노부모부양 특별공급',
-              hint: '60세 부모 주택 예외 미적용',
+              label: '노부모부양 특공',
+              hint: '60세 부모 예외 제외',
             },
             {
               value: 'public-rental-national',
               label: '공공임대 · 국민임대주택',
-              hint: '소득·자산 심사 · 60세/소형 예외 배제',
+              hint: '소득·자산 심사 · 60세 예외 제외',
             },
           ]}
         />
@@ -778,9 +760,9 @@ export function Step1Input({
           value={input.region}
           onChange={(v) => onChange({ region: v })}
           options={[
-            { value: 'metro', label: '수도권 · 규제지역', hint: '부적격 시 1년 제한' },
-            { value: 'non-metro', label: '비수도권 (비규제)', hint: '부적격 시 6개월 제한' },
-            { value: 'shrinking', label: '위축지역', hint: '부적격 시 3개월 제한' },
+            { value: 'metro', label: '수도권 · 규제지역', hint: '부적격 1년 제한' },
+            { value: 'non-metro', label: '비수도권 (비규제)', hint: '부적격 6개월 제한' },
+            { value: 'shrinking', label: '위축지역', hint: '부적격 3개월 제한' },
           ]}
         />
 
@@ -791,16 +773,16 @@ export function Step1Input({
             onChange={(v) => onChange({ maritalStatus: v })}
             options={[
               { value: 'single', label: '미혼' },
-              { value: 'married', label: '기혼 (혼인신고 완료)' },
+              { value: 'married', label: '기혼' },
             ]}
           />
 
           <ChoiceGroup
-            label="주민등록등본상 세대주 여부"
+            label="세대주 여부"
             value={input.isHouseholder}
             onChange={(v) => onChange({ isHouseholder: v })}
             options={[
-              { value: true, label: '본인이 세대주' },
+              { value: true, label: '세대주' },
               { value: false, label: '세대원' },
             ]}
           />
@@ -812,7 +794,7 @@ export function Step1Input({
             label="본인 청약통장 최초 가입일"
             value={input.subscriptionDate}
             onChange={(v) => onChange({ subscriptionDate: v })}
-            placeholder="가입일 예: 2011-05-07 (숫자 8자리 20110507 가능)"
+            placeholder="가입일 예: 2011-05-07 (20110507 가능)"
             helperBadge={subscriptionBadge}
             helperBadgeTone={subscriptionAfterNotice ? 'amber' : 'blue'}
           />
@@ -823,7 +805,7 @@ export function Step1Input({
               label="혼인신고일"
               value={input.marriageDate}
               onChange={(v) => onChange({ marriageDate: v })}
-              placeholder="혼인신고일 예: 2024-04-01 (숫자 8자리 가능)"
+              placeholder="예: 2024-04-01 (8자리 숫자 가능)"
               helperBadge={marriageBadge}
               helperBadgeTone={marriageAfterNotice ? 'amber' : 'blue'}
             />
@@ -833,48 +815,48 @@ export function Step1Input({
         {input.maritalStatus === 'married' && (
           <DateInput
             id="spouseSubscriptionDate"
-            label="배우자 청약통장 최초 가입일 (선택 · 민영 합산 시 최대 +3점)"
+            label="배우자 청약통장 가입일 (선택 · 최대 +3점)"
             value={input.spouseSubscriptionDate}
             onChange={(v) => onChange({ spouseSubscriptionDate: v })}
-            placeholder="배우자 가입일 예: 2021-06-15 (없으면 비움)"
+            placeholder="예: 2021-06-15 (없으면 비움)"
             helperBadge={spouseSubscriptionBadge}
           />
         )}
 
         <ChoiceGroup
-          label="본인·배우자 주택(분양권·입주권 포함) 보유 이력"
+          label="주택(분양권·입주권) 보유 이력"
           value={input.ownHousingHistory}
           onChange={(v) => onChange({ ownHousingHistory: v })}
           options={[
             { value: 'never', label: '무주택 (보유 이력 없음)' },
-            { value: 'disposed', label: '과거 소유 후 처분 완료', hint: '처분일 기준 재기산 확인' },
+            { value: 'disposed', label: '과거 소유 후 처분 완료', hint: '처분일 기준 재기산' },
             {
               value: 'small-low-price',
               label: '소형·저가주택 1채 보유 중',
-              hint: '제53조 9호 면적·공시가격 검증',
+              hint: '제53조 9호 검증',
             },
             {
               value: 'rural-old-exempt',
               label: '비도시 면 지역 노후·상속 단독주택',
-              hint: '제53조 2호 예외 확인',
+              hint: '제53조 2호 예외',
             },
-            { value: 'regular-owned', label: '일반 주택·분양권 보유 중', hint: '유주택 판정 대상' },
+            { value: 'regular-owned', label: '일반 주택·분양권 보유 중', hint: '유주택 판정' },
           ]}
         />
 
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           <ChoiceGroup
-            label="직계존속(부모님) 동일 주민등록등본 동거 여부"
+            label="부모님 동일 등본 동거 여부"
             value={input.livingWithParents}
             onChange={(v) => onChange({ livingWithParents: v })}
             options={[
-              { value: true, label: '부모님과 같은 등본에 등재' },
-              { value: false, label: '부모님과 세대 분리 (별도 등본)' },
+              { value: true, label: '같은 등본에 등재' },
+              { value: false, label: '세대 분리 (별도 등본)' },
             ]}
           />
 
           <ChoiceGroup
-            label="같은 등본의 미혼 자녀 수 (만 30세 미만)"
+            label="미혼 자녀 수 (만 30세 미만)"
             columns={4}
             value={input.unmarriedChildrenUnder30}
             onChange={(v) => onChange({ unmarriedChildrenUnder30: v })}

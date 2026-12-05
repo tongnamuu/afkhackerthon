@@ -262,9 +262,7 @@ export function Step3Result({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <SlidersHorizontal className="h-4 w-4 text-[#1B56E8]" aria-hidden="true" />
-            <h2 className="text-sm font-bold text-[#191F28]">
-              조건 바꿔서 즉시 재검증 (규칙 엔진 시뮬레이션)
-            </h2>
+            <h2 className="text-sm font-bold text-[#191F28]">조건 바꿔서 즉시 비교</h2>
           </div>
           {isSimulated && (
             <button
@@ -283,7 +281,7 @@ export function Step3Result({
             role="status"
             className="mt-2 rounded-lg bg-[#EEF4FF] px-3 py-2 text-xs font-semibold text-[#0F3CC9]"
           >
-            시뮬레이션 적용 중: {simulationLabel} — 아래 판정과 근거 조문이 즉시 재계산되었습니다.
+            시뮬레이션 적용 중: {simulationLabel}
           </p>
         )}
 
@@ -586,18 +584,11 @@ export function Step3Result({
 
       {/* 4. Item-by-Item Breakdown + Statutory Citations */}
       <section className="space-y-3 rounded-2xl border border-[#E5E8EB] bg-white p-5 shadow-xs sm:p-6">
-        <div>
-          <h2 className="text-base font-bold text-[#191F28]">
-            {isPublicRental
-              ? '항목별 국민임대 자격·배점 명세 및 근거 조문'
-              : '항목별 가점 명세 및 근거 조문'}
-          </h2>
-          <p className="mt-0.5 text-xs text-[#6B7684]">
-            {isPublicRental
-              ? 'LH청약플러스 신청 전 대조할 수 있도록 모든 자격·소득·자산·배점 계산에 근거 조문과 공고 페이지를 연결했습니다.'
-              : '청약홈 신청 화면에 그대로 대조할 수 있도록 모든 계산에 법령 조문을 연결했습니다.'}
-          </p>
-        </div>
+        <h2 className="text-base font-bold text-[#191F28]">
+          {isPublicRental
+            ? '항목별 국민임대 자격·배점 명세 및 근거 조문'
+            : '항목별 가점 명세 및 근거 조문'}
+        </h2>
 
         <div className="space-y-3">
           {result.breakdowns.map((item) => {
@@ -694,12 +685,10 @@ export function Step3Result({
           <Share2 className="mt-0.5 h-5 w-5 shrink-0 text-[#1B56E8]" aria-hidden="true" />
           <div className="flex-1 space-y-2">
             <h2 className="text-base font-bold text-[#191F28]">
-              배우자·부모님과 교차 확인하기 (중복 청약·등본·자산 실수 방지)
+              배우자·부모님과 교차 확인하기
             </h2>
-            <p className="text-xs leading-relaxed text-[#4E5968] sm:text-sm">
-              청약 부적격의 30.8%는 세대원 중복 청약, 가점·공공임대 오류 대부분은 부모님
-              주택·등본·해외 체류 및 세대원 소득·차량가액 미확인에서 발생합니다. 개인정보 없이 확인
-              항목만 담은 링크를 가족에게 보내 교차 검증하세요.
+            <p className="text-xs leading-relaxed text-[#4E5968]">
+              개인정보 없이 확인 항목만 담은 링크로 가족과 등본·자산·중복 청약을 교차 확인하세요.
             </p>
 
             <ul className="space-y-1 rounded-xl border border-[#DCE6F9] bg-white p-3 text-xs text-[#333D4B]">
@@ -725,7 +714,7 @@ export function Step3Result({
             {shareUrl && (
               <div className="mt-3 space-y-2.5 rounded-xl border border-[#B7D4FF] bg-white p-3.5">
                 <p className="text-xs font-bold text-[#0F3CC9]">
-                  교차 확인 링크가 생성되었습니다 (로그인·서버 저장 없이 링크만으로 바로 확인)
+                  교차 확인 링크가 생성되었습니다
                 </p>
                 <input
                   type="text"

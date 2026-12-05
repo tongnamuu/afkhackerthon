@@ -204,9 +204,7 @@ export function DateInput({
       {isNonEmptyInvalid && (
         <p className="flex items-start gap-1 text-[11px] leading-snug text-[#B45309]">
           <AlertCircle className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />
-          <span>
-            YYYY-MM-DD 형식 또는 숫자 8자리(예: 20110507)로 입력하거나 달력 아이콘을 누르세요.
-          </span>
+          <span>YYYY-MM-DD 또는 8자리 숫자(예: 20110507)로 입력하거나 달력을 선택하세요.</span>
         </p>
       )}
     </div>
